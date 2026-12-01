@@ -3,6 +3,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, SafeAreaView, ScrollView } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useVehicleStore } from '../store/vehicleStore';
 import type { OBDData } from '../store/vehicleStore';
 import { GaugeCard } from '../components/GaugeCard';
@@ -125,6 +126,14 @@ export function DashboardScreen({
     <SafeAreaView style={styles.container}>
       {/* ---- Top status bar ---- */}
       <View style={styles.statusBar}>
+        <Pressable
+          style={styles.homeBtn}
+          onPress={() => onNavigate?.('home')}
+          accessibilityRole="button"
+          accessibilityLabel="Home"
+        >
+          <MaterialCommunityIcons name="home-outline" size={24} color={colors.textPrimary} />
+        </Pressable>
         <StatusPill label="TRIP" value={tripActive ? formatTripTime(tripStartTs) : '--:--:--'} />
         <StatusPill label="" value={headingStr} large />
         {/*
@@ -196,19 +205,6 @@ export function DashboardScreen({
           );
         })}
       </ScrollView>
-
-      {/* ---- Bottom action buttons ---- */}
-      <View style={styles.actionRow}>
-        <Pressable style={styles.actionBtn} onPress={() => onNavigate?.('trips')}>
-          <Text style={styles.actionBtnText}>TRIPS</Text>
-        </Pressable>
-        <Pressable style={styles.actionBtn} onPress={() => onNavigate?.('codes')}>
-          <Text style={styles.actionBtnText}>SCAN CODES</Text>
-        </Pressable>
-        <Pressable style={styles.actionBtn} onPress={() => onNavigate?.('maintenance')}>
-          <Text style={styles.actionBtnText}>MAINT LOG</Text>
-        </Pressable>
-      </View>
     </SafeAreaView>
   );
 }
@@ -268,6 +264,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
+  },
+  // Fixed 44pt square: Apple's minimum touch target, and no wider, because this
+  // row does not wrap and its children do not shrink (see focusBtn).
+  homeBtn: {
+    backgroundColor: colors.bgPill,
+    borderWidth: 1,
+    borderColor: colors.amberBorder,
+    borderRadius: 8,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconBtnText: {
     color: colors.textPrimary,
@@ -376,28 +384,5 @@ const styles = StyleSheet.create({
   gaugeCardFull: {
     width: '100%',
     minHeight: 120,
-  },
-
-  // ---- Action buttons ----
-  actionRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 4,
-    paddingBottom: 2,
-  },
-  actionBtn: {
-    flex: 1,
-    backgroundColor: 'rgba(35, 32, 26, 0.90)',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 220, 160, 0.33)',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  actionBtnText: {
-    color: colors.textPrimary,
-    fontSize: fonts.sizeSm,
-    fontWeight: '900',
-    letterSpacing: 1,
   },
 });
