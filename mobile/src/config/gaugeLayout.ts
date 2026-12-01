@@ -1,0 +1,134 @@
+/**
+ * Gauge screen layouts and the saved setup. Pure so it is tested without a
+ * renderer. See docs/plans/2026-12-01-configurable-gauges-design.md.
+ *
+ * The setup is a list of pages so swiping between pages can be added later
+ * without another migration. For now there is always exactly one page.
+ */
+
+import { getPidDef, getSortedPids } from './pidRegistry';
+import { isGaugeId, isDisplayOnly, type GaugeId } from './displayGauges';
+
+export type LayoutId = '1' | '2' | '3' | '3+' | '4' | '6';
+
+export interface LayoutRow {
+  /** Slots in this row. */
+  cols: number;
+  /** Share of the height relative to the other rows. */
+  flex: number;
+}
+
+export interface LayoutDef {
+  label: string;
+  rows: LayoutRow[];
+}
+
+export const LAYOUTS: Record<LayoutId, LayoutDef> = {
+  '1': { label: '1', rows: [{ cols: 1, flex: 1 }] },
+  '2': { label: '2', rows: [{ cols: 1, flex: 1 }, { cols: 1, flex: 1 }] },
+  '3': { label: '3', rows: [{ cols: 1, flex: 1 }, { cols: 1, flex: 1 }, { cols: 1, flex: 1 }] },
+  '3+': { label: '3+', rows: [{ cols: 1, flex: 3 }, { cols: 2, flex: 2 }] },
+  '4': { label: '4', rows: [{ cols: 2, flex: 1 }, { cols: 2, flex: 1 }] },
+  '6': { label: '6', rows: [{ cols: 2, flex: 1 }, { cols: 2, flex: 1 }, { cols: 2, flex: 1 }] },
+};
+
+// Written out: Object.keys puts integer-like keys first, so '3+' would sort last.
+export const LAYOUT_IDS: readonly LayoutId[] = ['1', '2', '3', '3+', '4', '6'];
+
+export function slotCount(layout: LayoutId): number {
+  return LAYOUTS[layout].rows.reduce((n, r) => n + r.cols, 0);
+}
+
+export interface GaugePage {
+  layout: LayoutId;
+  /** One entry per slot; null is an empty slot. */
+  slots: (GaugeId | null)[];
+}
+
+export interface GaugeSetup {
+  pages: GaugePage[];
+}
+
+export const DEFAULT_GAUGE_SETUP: GaugeSetup = {
+  pages: [{
+    layout: '6',
+    slots: ['speed', 'rpm', 'transF', 'coolantF', 'oilPressurePsi', 'voltageV'],
+  }],
+};
+
+/** Readings computeAlert uses: polled whether or not they are on screen. */
+export const ALERT_PIDS: readonly string[] = [
+  'transF', 'coolantF', 'oilTempF', 'oilPressurePsi', 'intakeAirF', 'voltageV',
+];
+
+function isLayoutId(v: unknown): v is LayoutId {
+  return typeof v === 'string' && v in LAYOUTS;
+}
+
+/** Fit `ids` to `layout`: valid ids only, no duplicates, padded or cut to size. */
+function fitSlots(layout: LayoutId, ids: readonly unknown[]): (GaugeId | null)[] {
+  const n = slotCount(layout);
+  const seen = new Set<string>();
+  const out: (GaugeId | null)[] = [];
+  for (let i = 0; i < n; i++) {
+    const id = ids[i];
+    if (isGaugeId(id) && !seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    } else {
+      out.push(null);
+    }
+  }
+  return out;
+}
+
+/**
+ * Settings are merged from disk without validation. Repair anything stored so
+ * the gauge screen can never be handed a layout it cannot draw.
+ */
+export function normalizeSetup(raw: unknown): GaugeSetup {
+  const first = (raw as GaugeSetup | undefined)?.pages?.[0];
+  if (!first || typeof first !== 'object') return DEFAULT_GAUGE_SETUP;
+  const layout = isLayoutId(first.layout) ? first.layout : '6';
+  const slots = fitSlots(layout, Array.isArray(first.slots) ? first.slots : []);
+  return { pages: [{ layout, slots }] };
+}
+
+/**
+ * Migration from the old on/off gauge list: layout 6, speed and RPM first, then
+ * the first four previously enabled gauges in registry display order.
+ */
+export function setupFromEnabledPids(enabledPids: unknown): GaugeSetup {
+  const enabled = new Set(Array.isArray(enabledPids) ? enabledPids : []);
+  const picked = getSortedPids()
+    .filter((p) => enabled.has(p.id))
+    .slice(0, 4)
+    .map((p) => p.id);
+  return { pages: [{ layout: '6', slots: fitSlots('6', ['speed', 'rpm', ...picked]) }] };
+}
+
+/** Switch layout keeping gauges in order: shrinking keeps the first N. */
+export function changeLayout(setup: GaugeSetup, layout: LayoutId): GaugeSetup {
+  const [page, ...rest] = setup.pages;
+  return { pages: [{ layout, slots: fitSlots(layout, page.slots) }, ...rest] };
+}
+
+/** Put `id` (or nothing) in slot `index`. A gauge already on the page moves. */
+export function setSlot(setup: GaugeSetup, index: number, id: GaugeId | null): GaugeSetup {
+  const [page, ...rest] = setup.pages;
+  if (index < 0 || index >= page.slots.length) return setup;
+  const slots = page.slots.map((s) => (id !== null && s === id ? null : s));
+  slots[index] = id;
+  return { pages: [{ ...page, slots }, ...rest] };
+}
+
+/** OBD readings to poll: everything placed (except display-only) plus the alert set. */
+export function pollPidIds(setup: GaugeSetup): string[] {
+  const ids = new Set<string>(ALERT_PIDS);
+  for (const page of setup.pages) {
+    for (const id of page.slots) {
+      if (id !== null && !isDisplayOnly(id) && getPidDef(id)) ids.add(id);
+    }
+  }
+  return [...ids];
+}
