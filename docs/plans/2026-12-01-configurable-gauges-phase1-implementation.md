@@ -328,7 +328,8 @@ export const LAYOUTS: Record<LayoutId, LayoutDef> = {
   '6': { label: '6', rows: [{ cols: 2, flex: 1 }, { cols: 2, flex: 1 }, { cols: 2, flex: 1 }] },
 };
 
-export const LAYOUT_IDS = Object.keys(LAYOUTS) as LayoutId[];
+// Written out: Object.keys lists integer-like keys first, so '3+' would sort last.
+export const LAYOUT_IDS: readonly LayoutId[] = ['1', '2', '3', '3+', '4', '6'];
 
 export function slotCount(layout: LayoutId): number {
   return LAYOUTS[layout].rows.reduce((n, r) => n + r.cols, 0);
