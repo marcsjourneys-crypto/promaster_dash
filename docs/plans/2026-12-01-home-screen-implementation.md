@@ -721,7 +721,9 @@ icon fonts, so a JS-only reload is not enough. Then `npm run ios:device`. Check:
 6. The gauge screen's top row fits: Home, TRIP, heading and FOCUS, nothing pushed
    off the right edge. If FOCUS doesn't fit, stop and ask Marc before moving
    anything.
-7. Drive (or walk) with Home showing and never open Gauges; a trip appears in Trips.
+7. Connect the OBD adapter, go back to Home and leave the phone alone: it must not
+   auto-lock. Drive with Home showing and never open Gauges; a trip appears in Trips.
+   Disconnect the adapter on Home: the phone auto-locks normally again.
 8. Demo mode (Settings): Gauges shows moving mock data. **Do not switch demo mode
    back off on a phone with real data:** the known `clearDemoData` bug can wipe
    real trips or maintenance (see the vault's Next Steps).

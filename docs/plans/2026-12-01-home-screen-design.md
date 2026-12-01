@@ -97,7 +97,14 @@ from Settings returned to Settings. The stack replaces it.)
   alert banner, the trip bar, speed and RPM, the gauge cards. The BLE pill, gear and
   alert banner still navigate, and Back from those screens returns to the gauges.
 - Focus mode is unchanged and exits back to the gauges.
-- `useKeepAwake` stays on the gauge screen only.
+- `useKeepAwake` stays on the gauge screen.
+- **Added after the final review:** the phone is also kept awake on any screen while
+  the OBD adapter is connected (`VehicleDataPipeline`, its own wake-lock tag). GPS
+  uses a foreground-only watcher, so without this, opening the app on Home and
+  driving off let the phone auto-lock and the trip stop recording. The old start
+  screen (the gauges) kept the phone awake. Adapter connected stands in for "in the
+  van"; the phone sleeps normally when only the maintenance log is being checked.
+  Demo mode reports the adapter as connected, so it keeps the phone awake too.
 
 ## GPS and trips
 
