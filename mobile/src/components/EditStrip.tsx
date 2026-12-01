@@ -7,12 +7,13 @@ import { LAYOUTS, LAYOUT_IDS, type LayoutId } from '../config/gaugeLayout';
 
 interface EditStripProps {
   layout: LayoutId;
-  onLayout: (layout: LayoutId) => void;
+  /** Not `onLayout`: that name is View's measurement callback. */
+  onChangeLayout: (layout: LayoutId) => void;
   onCancel: () => void;
   onDone: () => void;
 }
 
-export function EditStrip({ layout, onLayout, onCancel, onDone }: EditStripProps) {
+export function EditStrip({ layout, onChangeLayout, onCancel, onDone }: EditStripProps) {
   return (
     <View style={styles.strip}>
       <View style={styles.thumbs}>
@@ -20,19 +21,20 @@ export function EditStrip({ layout, onLayout, onCancel, onDone }: EditStripProps
           <Pressable
             key={id}
             style={[styles.thumb, id === layout && styles.thumbOn]}
-            onPress={() => onLayout(id)}
+            onPress={() => onChangeLayout(id)}
             accessibilityRole="button"
             accessibilityLabel={`Layout ${LAYOUTS[id].label}`}
+            accessibilityState={{ selected: id === layout }}
           >
             <Thumb id={id} on={id === layout} />
           </Pressable>
         ))}
       </View>
       <View style={styles.actions}>
-        <Pressable style={styles.btn} onPress={onCancel}>
+        <Pressable style={styles.btn} onPress={onCancel} accessibilityRole="button">
           <Text style={styles.btnText}>CANCEL</Text>
         </Pressable>
-        <Pressable style={[styles.btn, styles.btnDone]} onPress={onDone}>
+        <Pressable style={[styles.btn, styles.btnDone]} onPress={onDone} accessibilityRole="button">
           <Text style={[styles.btnText, styles.btnDoneText]}>DONE</Text>
         </Pressable>
       </View>

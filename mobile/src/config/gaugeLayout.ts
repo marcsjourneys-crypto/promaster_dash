@@ -56,13 +56,21 @@ export const DEFAULT_GAUGE_SETUP: GaugeSetup = {
   }],
 };
 
-/** Readings computeAlert uses: polled whether or not they are on screen. */
-export const ALERT_PIDS: readonly string[] = [
-  'transF', 'coolantF', 'oilTempF', 'oilPressurePsi', 'intakeAirF', 'voltageV',
-];
+/**
+ * Readings polled whether or not they are on screen, so their alerts always work.
+ *
+ * Oil pressure (Mode 22 DID 022A) and oil temp (DID 0121) also alert, but are
+ * deliberately NOT here: neither is confirmed on the van, and each Mode 22 read
+ * costs ~5 adapter round trips. Always polling them would slow every gauge and
+ * risk a false, un-silenceable CRITICAL low-oil-pressure alert. They are polled,
+ * and alert, only when placed on the gauge screen, as before the layout rework.
+ * Marc's call, 2026-12-01; revisit once both are confirmed on the van.
+ */
+export const ALERT_PIDS: readonly string[] = ['transF', 'coolantF', 'intakeAirF', 'voltageV'];
 
 function isLayoutId(v: unknown): v is LayoutId {
-  return typeof v === 'string' && v in LAYOUTS;
+  // Not `v in LAYOUTS`: that is true for 'constructor', 'toString', etc.
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(LAYOUTS, v);
 }
 
 /** Fit `ids` to `layout`: valid ids only, no duplicates, padded or cut to size. */

@@ -77,6 +77,19 @@ describe('normalizeSetup', () => {
     expect(page(normalizeSetup({ pages: [{ layout: '9', slots: [] }] })).layout).toBe('6');
   });
 
+  it('rejects object-prototype names as layouts instead of crashing', () => {
+    for (const layout of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      expect(page(normalizeSetup({ pages: [{ layout, slots: [] }] })).layout).toBe('6');
+    }
+  });
+
+  it('survives other malformed shapes', () => {
+    expect(normalizeSetup({ pages: [null] })).toEqual(DEFAULT_GAUGE_SETUP);
+    expect(normalizeSetup({ pages: 'x' })).toEqual(DEFAULT_GAUGE_SETUP);
+    expect(page(normalizeSetup({ pages: [{ layout: 4, slots: [{}, 7, 'rpm'] }] })))
+      .toEqual({ layout: '6', slots: [null, null, 'rpm', null, null, null] });
+  });
+
   it('keeps a valid setup as is', () => {
     const ok = { pages: [{ layout: '2', slots: ['rpm', null] }] };
     expect(normalizeSetup(ok)).toEqual(ok);
@@ -124,6 +137,22 @@ describe('setSlot', () => {
 });
 
 describe('pollPidIds', () => {
+  it('always polls trans, coolant, intake air and voltage, but not the unconfirmed oil readings', () => {
+    expect([...ALERT_PIDS].sort()).toEqual(['coolantF', 'intakeAirF', 'transF', 'voltageV']);
+    const onlySpeed = { pages: [{ layout: '1' as const, slots: ['speed'] }] };
+    expect(pollPidIds(onlySpeed)).not.toContain('oilPressurePsi');
+    expect(pollPidIds(onlySpeed)).not.toContain('oilTempF');
+  });
+
+  it('polls oil pressure when it is placed', () => {
+    expect(pollPidIds(DEFAULT_GAUGE_SETUP)).toContain('oilPressurePsi');
+  });
+
+  it('ignores an unknown id left in a slot', () => {
+    const stale = { pages: [{ layout: '2' as const, slots: ['goneFromRegistry', 'rpm'] }] };
+    expect(pollPidIds(stale)).not.toContain('goneFromRegistry');
+  });
+
   it('always includes the alert readings', () => {
     const onlySpeed = { pages: [{ layout: '1' as const, slots: ['speed'] }] };
     expect(new Set(pollPidIds(onlySpeed))).toEqual(new Set(ALERT_PIDS));

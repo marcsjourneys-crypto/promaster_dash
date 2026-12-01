@@ -8,7 +8,7 @@ import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react
 import { GaugeCard } from './GaugeCard';
 import { colors, fonts } from '../config/theme';
 import { LAYOUTS, type GaugePage } from '../config/gaugeLayout';
-import type { GaugeId } from '../config/displayGauges';
+import { gaugeLabel, type GaugeId } from '../config/displayGauges';
 import { barScale, displayGaugeValues, type GaugeReadings } from '../utils/gaugeFormat';
 import type { Mode01Discovery } from '../config/pidRegistry';
 import type { Units } from '../utils/units';
@@ -33,7 +33,9 @@ export function GaugeLayout({ page, readings, units, discovery, editing, onSlotP
             const i = index++;
             return (
               <Slot
-                key={i}
+                // Keyed by layout so a layout change remounts the slot and it
+                // re-measures, instead of drawing one frame at the old size.
+                key={`${page.layout}-${i}`}
                 id={page.slots[i] ?? null}
                 readings={readings}
                 units={units}
@@ -76,11 +78,13 @@ function Slot({ id, readings, units, discovery, editing, onPress }: SlotProps) {
       onLayout={onLayout}
       onPress={onPress}
       disabled={!editing}
+      // Outside edit mode a disabled Pressable would read as "dimmed" to VoiceOver.
+      accessible={editing}
       accessibilityRole={editing ? 'button' : undefined}
-      accessibilityLabel={editing ? `Change slot: ${id ?? 'empty'}` : undefined}
+      accessibilityLabel={editing ? `Change slot: ${id === null ? 'empty' : gaugeLabel(id)}` : undefined}
     >
       {size.h > 0 && body}
-      {editing && <Text style={styles.changeTag}>CHANGE</Text>}
+      {editing && id !== null && <Text style={styles.changeTag}>CHANGE</Text>}
     </Pressable>
   );
 }

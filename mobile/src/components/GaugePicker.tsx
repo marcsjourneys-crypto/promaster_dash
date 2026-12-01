@@ -44,18 +44,21 @@ export function GaugePicker({
                 style={[styles.row, current && styles.rowCurrent]}
                 onPress={() => onPick(id)}
                 accessibilityRole="button"
+                accessibilityState={{ selected: current }}
               >
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.label, elsewhere >= 0 && styles.dim]}>
                     {id === null ? 'EMPTY' : gaugeLabel(id)}
                   </Text>
                   {elsewhere >= 0 && (
-                    <Text style={styles.note}>In slot {elsewhere + 1}: picking moves it here</Text>
+                    <Text style={styles.note}>
+                      In slot {elsewhere + 1}: picking moves it here and empties slot {elsewhere + 1}
+                    </Text>
                   )}
                 </View>
                 {v && (
                   <Text style={[styles.value, elsewhere >= 0 && styles.dim]}>
-                    {v.value} {v.unsupported ? '' : v.unit}
+                    {v.unsupported ? v.value : `${v.value} ${v.unit}`}
                   </Text>
                 )}
               </Pressable>

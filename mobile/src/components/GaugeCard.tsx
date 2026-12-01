@@ -38,7 +38,15 @@ export function GaugeCard({
       <View style={styles.inner}>
         <Text style={[styles.title, { fontSize: fonts.sizeMd * scale }]}>{title}</Text>
         <View style={styles.valueRow}>
-          <Text style={[styles.value, { fontSize: fonts.size2xl * scale }]}>{value}</Text>
+          {/* Shrinks rather than pushing the unit out of a narrow slot (e.g. "2500 RPM" in a half-width card). */}
+          <Text
+            style={[styles.value, { fontSize: fonts.size2xl * scale }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+          >
+            {value}
+          </Text>
           <Text style={[styles.unit, { fontSize: fonts.sizeLg * scale }]}>{unit}</Text>
         </View>
         <View style={styles.barContainer}>
@@ -72,6 +80,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
     justifyContent: 'space-between',
+    overflow: 'hidden', // backstop: never draw into the neighbouring slot
   },
   title: {
     color: colors.textSecondary,
@@ -88,12 +97,14 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: fonts.size2xl,
     fontWeight: '900',
+    flexShrink: 1,
   },
   unit: {
     color: colors.textMuted,
     fontSize: fonts.sizeLg,
     fontWeight: '800',
     marginLeft: 4,
+    flexShrink: 0,
   },
   barContainer: {
     marginTop: 8,

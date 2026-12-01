@@ -107,8 +107,34 @@ describe('displayGaugeValues', () => {
     expect(v.title).toBe('SPEED');
     expect(v.value).toBe('80');
     expect(v.unit).toBe('KPH');
-    expect(v.max).toBeCloseTo(160.9, 0);
+    expect(v.max).toBe(160);
     expect(v.warn).toBeNull();
+  });
+
+  it('speed tops out at a round 100 mph in imperial', () => {
+    expect(displayGaugeValues('speed', store, IMP, NO_DISC).max).toBe(100);
+  });
+
+  it('no speed or rpm reading shows the placeholder and no bar value', () => {
+    const empty = { ...store, speedMph: null, rpm: null };
+    expect(displayGaugeValues('speed', empty, IMP, NO_DISC)).toMatchObject({ value: '--', rawValue: null });
+    expect(displayGaugeValues('rpm', empty, IMP, NO_DISC)).toMatchObject({ value: '--', rawValue: null });
+  });
+
+  it('a non-finite rpm shows the placeholder, not "NaN"', () => {
+    expect(displayGaugeValues('rpm', { ...store, rpm: NaN }, IMP, NO_DISC))
+      .toMatchObject({ value: '--', rawValue: null });
+  });
+
+  it('an unknown id renders a placeholder instead of crashing', () => {
+    expect(displayGaugeValues('goneFromRegistry', store, IMP, NO_DISC))
+      .toMatchObject({ value: '--', rawValue: null, unsupported: true });
+  });
+
+  it('a fuel trim the ECU supports is shown normally', () => {
+    const ok = { supported: new Set<string>(['06']), done: true };
+    expect(displayGaugeValues('stftBank1Pct', store, IMP, ok))
+      .toMatchObject({ value: '+1.5', unsupported: false });
   });
 
   it('rpm is a whole number on a 0-7000 range with no zones', () => {
@@ -134,17 +160,23 @@ describe('displayGaugeValues', () => {
 });
 
 describe('barScale', () => {
+  // The card's fixed padding (38 pt across, 42 pt down) is taken off first.
   it('is about 1 for a 2-column slot in layout 6', () => {
-    expect(barScale(180, 185)).toBeCloseTo(1.06, 1);
+    expect(barScale(180, 185)).toBeCloseTo(1.08, 1); // width-limited: 142/132
+  });
+
+  it('shrinks for a short slot, e.g. layout 6 on a small phone in edit mode', () => {
+    expect(barScale(182, 118)).toBeCloseTo(0.78, 1); // height-limited: 76/98
   });
 
   it('grows for one big slot but is capped', () => {
-    expect(barScale(370, 560)).toBeCloseTo(2.18, 1);
+    expect(barScale(370, 560)).toBeCloseTo(2.52, 1);
     expect(barScale(2000, 2000)).toBe(3);
   });
 
-  it('never drops below the readable minimum', () => {
-    expect(barScale(60, 60)).toBe(0.8);
-    expect(barScale(0, 0)).toBe(0.8);
+  it('never drops below the minimum', () => {
+    expect(barScale(60, 60)).toBe(0.6);
+    expect(barScale(0, 0)).toBe(0.6);
+    expect(barScale(NaN, 100)).toBe(0.6);
   });
 });

@@ -157,7 +157,7 @@ export function DashboardScreen({
       {editing && (
         <EditStrip
           layout={page.layout}
-          onLayout={(l) => setDraft((d) => (d ? changeLayout(d, l) : d))}
+          onChangeLayout={(l) => setDraft((d) => (d ? changeLayout(d, l) : d))}
           onCancel={() => setDraft(null)}
           onDone={() => { if (draft) onSaveGaugeSetup(draft); setDraft(null); }}
         />

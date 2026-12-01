@@ -92,7 +92,8 @@ export interface DisplayGaugeValues extends GaugeCardValues {
 /** The store fields a slot can read (OBDData plus GPS speed). */
 export type GaugeReadings = Record<string, number | null | undefined>;
 
-const SPEED_MAX_MPH = 100;
+/** Round numbers per unit, so a dial's end label reads 100 or 160, not 160.9. */
+const SPEED_MAX: Record<Units['speedUnit'], number> = { mph: 100, kph: 160 };
 const RPM_MAX = 7000; // no redline zone until the van's is confirmed (vault Next Steps)
 
 export function displayGaugeValues(
@@ -109,7 +110,7 @@ export function displayGaugeValues(
       unit: units.speedLabel,
       rawValue: mph === null ? null : convertSpeed(mph, units.speedUnit),
       min: 0,
-      max: convertSpeed(SPEED_MAX_MPH, units.speedUnit),
+      max: SPEED_MAX[units.speedUnit],
       mode: 'info',
       warn: null,
       crit: null,
@@ -120,9 +121,9 @@ export function displayGaugeValues(
     const rpm = readings.rpm ?? null;
     return {
       title: gaugeLabel(id),
-      value: rpm === null ? '--' : Math.round(rpm).toString(),
+      value: rpm === null || !Number.isFinite(rpm) ? '--' : Math.round(rpm).toString(),
       unit: 'RPM',
-      rawValue: rpm,
+      rawValue: rpm !== null && Number.isFinite(rpm) ? rpm : null,
       min: 0,
       max: RPM_MAX,
       mode: 'info',
@@ -131,7 +132,15 @@ export function displayGaugeValues(
       unsupported: false,
     };
   }
-  const pid = getPidDef(id)!;
+  const pid = getPidDef(id);
+  if (!pid) {
+    // Only reachable if a slot skipped normalizeSetup (e.g. a gauge removed
+    // from the registry while a setup is in memory). Never crash the screen.
+    return {
+      title: id, value: '--', unit: '', rawValue: null, min: 0, max: 1,
+      mode: 'info', warn: null, crit: null, unsupported: true,
+    };
+  }
   if (!isFuelTrimSupported(pid, discovery)) {
     return { ...gaugeCardProps(pid, null, units), value: 'N/A', unsupported: true };
   }
@@ -139,12 +148,26 @@ export function displayGaugeValues(
 }
 
 /**
- * How much to enlarge a bar gauge to fill its slot. 1 matches today's
- * dashboard cards (~170 x 140 pt). Limited by whichever dimension runs out
- * first, so text never overflows sideways; capped so a single gauge stays sane.
+ * GaugeCard's fixed padding (frame 5+5, inner 14+14 across; 5+5 + 12+8 + bar
+ * margin 8 + value margin 4 down) does not scale, so it is taken off before
+ * dividing by what does: ~132 pt of text width and ~98 pt of text and bar
+ * height at scale 1.
+ */
+const CARD_FIXED_W = 38;
+const CARD_FIXED_H = 42;
+const CARD_CONTENT_W = 132;
+const CARD_CONTENT_H = 98;
+
+/**
+ * How much to enlarge a bar gauge to fill its slot. Limited by whichever
+ * dimension runs out first; capped so a single gauge stays sane. The card
+ * also shrinks the value text to fit and clips, as a backstop for estimates.
  */
 export function barScale(width: number, height: number): number {
-  const s = Math.min(width / 170, height / 140);
-  if (!Number.isFinite(s)) return 0.8;
-  return Math.min(3, Math.max(0.8, s));
+  const s = Math.min(
+    (width - CARD_FIXED_W) / CARD_CONTENT_W,
+    (height - CARD_FIXED_H) / CARD_CONTENT_H,
+  );
+  if (!Number.isFinite(s)) return 0.6;
+  return Math.min(3, Math.max(0.6, s));
 }

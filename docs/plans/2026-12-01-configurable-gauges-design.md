@@ -87,12 +87,20 @@ The poll list is the gauges placed on the page **plus the alert set**:
 
 | Reading | Why it is always polled |
 |---|---|
-| `transF`, `coolantF`, `oilTempF` | temperature alerts; trip stats also track trans and coolant |
-| `oilPressurePsi` | low-pressure alert (gated on RPM > 800) |
+| `transF`, `coolantF` | temperature alerts; trip stats and breadcrumbs also record them |
 | `intakeAirF` | intake-air alerts |
-| `voltageV` | voltage alerts |
+| `voltageV` | voltage alerts; breadcrumbs also record it |
 
-These come from `computeAlert` in `vehicleStore.ts`. RPM is polled
+These come from `computeAlert` in `vehicleStore.ts`.
+
+**Changed after review (Marc, 2026-12-01):** oil pressure (`oilPressurePsi`, Mode 22
+DID 022A) and oil temp (`oilTempF`, DID 0121) also alert, but are **not** always
+polled. Neither is confirmed on the van. Each Mode 22 read costs about 5 adapter
+round trips, so always polling them would slow every gauge. Worse, a wrong
+oil-pressure reading would raise a CRITICAL alert nobody could turn off. They are
+polled, and alert, only when placed on the gauge screen, as before this change.
+Revisit once both are confirmed. Note that the default layout places oil pressure,
+so by default it is polled. RPM is polled
 unconditionally by the poll scheduler, and speed comes from GPS, so neither adds
 to the OBD load. Fewer gauges on screen still means faster updates for those that
 remain, since the adapter answers one request at a time.
