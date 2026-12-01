@@ -1,0 +1,111 @@
+/**
+ * Draws one gauge page: rows of slots that fill the available height, no
+ * scrolling. Each slot measures itself so the bar can size to fit.
+ */
+
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { GaugeCard } from './GaugeCard';
+import { colors, fonts } from '../config/theme';
+import { LAYOUTS, type GaugePage } from '../config/gaugeLayout';
+import type { GaugeId } from '../config/displayGauges';
+import { barScale, displayGaugeValues, type GaugeReadings } from '../utils/gaugeFormat';
+import type { Mode01Discovery } from '../config/pidRegistry';
+import type { Units } from '../utils/units';
+
+interface GaugeLayoutProps {
+  page: GaugePage;
+  readings: GaugeReadings;
+  units: Units;
+  discovery: Mode01Discovery;
+  /** Edit mode: slots are outlined and tappable. */
+  editing?: boolean;
+  onSlotPress?: (index: number) => void;
+}
+
+export function GaugeLayout({ page, readings, units, discovery, editing, onSlotPress }: GaugeLayoutProps) {
+  let index = 0;
+  return (
+    <View style={styles.page}>
+      {LAYOUTS[page.layout].rows.map((row, r) => (
+        <View key={r} style={[styles.row, { flex: row.flex }]}>
+          {Array.from({ length: row.cols }, () => {
+            const i = index++;
+            return (
+              <Slot
+                key={i}
+                id={page.slots[i] ?? null}
+                readings={readings}
+                units={units}
+                discovery={discovery}
+                editing={!!editing}
+                onPress={onSlotPress ? () => onSlotPress(i) : undefined}
+              />
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface SlotProps {
+  id: GaugeId | null;
+  readings: GaugeReadings;
+  units: Units;
+  discovery: Mode01Discovery;
+  editing: boolean;
+  onPress?: () => void;
+}
+
+function Slot({ id, readings, units, discovery, editing, onPress }: SlotProps) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) =>
+    setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+
+  const body = id === null
+    ? <View style={styles.empty}><Text style={styles.emptyText}>{editing ? '+ ADD' : ''}</Text></View>
+    : (() => {
+        const { unsupported: _u, ...card } = displayGaugeValues(id, readings, units, discovery);
+        return <GaugeCard {...card} scale={barScale(size.w, size.h)} />;
+      })();
+
+  return (
+    <Pressable
+      style={[styles.slot, editing && styles.slotEditing]}
+      onLayout={onLayout}
+      onPress={onPress}
+      disabled={!editing}
+      accessibilityRole={editing ? 'button' : undefined}
+      accessibilityLabel={editing ? `Change slot: ${id ?? 'empty'}` : undefined}
+    >
+      {size.h > 0 && body}
+      {editing && <Text style={styles.changeTag}>CHANGE</Text>}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, gap: 6 },
+  row: { flexDirection: 'row', gap: 6 },
+  slot: { flex: 1, borderRadius: 10 },
+  slotEditing: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.amber },
+  empty: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.amberBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: { color: colors.amber, fontSize: fonts.sizeSm, fontWeight: '900', letterSpacing: 1 },
+  changeTag: {
+    position: 'absolute',
+    top: 6,
+    right: 8,
+    color: colors.amber,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+});
