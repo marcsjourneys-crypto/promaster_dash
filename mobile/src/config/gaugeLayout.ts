@@ -130,6 +130,24 @@ export function setSlot(setup: GaugeSetup, index: number, id: GaugeId | null): G
   return { pages: [{ ...page, slots }, ...rest] };
 }
 
+/**
+ * Readings that stop being polled when the poll list changes from `prev` to
+ * `next`, as a store patch setting each to null. Without this the last value
+ * stays in the store, and computeAlert keeps alerting on it: removing a gauge
+ * that shows a bad oil-pressure reading would not clear its CRITICAL banner.
+ */
+export function clearedReadings(
+  prev: Iterable<string>,
+  next: Iterable<string>,
+): Record<string, null> {
+  const keep = new Set(next);
+  const out: Record<string, null> = {};
+  for (const id of prev) {
+    if (!keep.has(id) && getPidDef(id)) out[id] = null;
+  }
+  return out;
+}
+
 /** OBD readings to poll: everything placed (except display-only) plus the alert set. */
 export function pollPidIds(setup: GaugeSetup): string[] {
   const ids = new Set<string>(ALERT_PIDS);

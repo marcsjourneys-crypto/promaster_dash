@@ -168,8 +168,15 @@ Tapping the pencil enters edit mode:
   "Empty". Gauges already on the page are greyed out with a note saying which slot
   holds them.
 - **Done** saves and leaves edit mode. **Cancel** discards all changes.
-- **Locked while moving:** the pencil is disabled while GPS speed is above 5 mph, and
-  edit mode closes itself, discarding changes, if speed rises above 5 mph.
+- **Locked while moving:** the pencil is disabled while speed is above 5 mph, and
+  edit mode closes itself, discarding changes, if speed rises above 5 mph. Speed is
+  the higher of GPS and OBD speed: iOS reports no GPS speed in tunnels and urban
+  canyons, which would otherwise unlock editing mid-drive (changed after the final
+  review).
+- **Other buttons are inert while editing** (Home, Bluetooth, gear, alert banner),
+  because leaving the screen would silently drop the draft.
+- **Removing a gauge clears its last reading**, so an alert raised by that reading
+  clears with it (changed after the final review).
 
 ## Settings → Gauges
 

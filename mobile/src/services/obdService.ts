@@ -31,6 +31,7 @@ import { useVehicleStore } from '../store/vehicleStore';
 import type { OBDData } from '../store/vehicleStore';
 import { PID_REGISTRY, getPidDef, type PidDef } from '../config/pidRegistry';
 import { selectDuePoll, batchIdsForHeader } from './pollScheduler';
+import { clearedReadings } from '../config/gaugeLayout';
 import { CANDIDATES, type TransTempCandidate } from './transTempCandidates';
 import type { TransTempProvider } from './transTempProvider';
 
@@ -215,8 +216,15 @@ export function getBroadcastHeader(): string {
 
 /** Set the enabled PID list (call before startPolling). */
 export function setEnabledPids(pidIds: string[]): void {
+  // A reading that is no longer polled must not keep its last value: alerts
+  // are recomputed from the store, so a stale value would keep alerting.
+  const cleared = clearedReadings(enabledPidIds, pidIds);
   enabledPidIds = new Set(pidIds);
   dlog(`OBD: Enabled PIDs: [${pidIds.join(', ')}]`);
+  if (Object.keys(cleared).length > 0) {
+    dlog(`OBD: cleared readings no longer polled: [${Object.keys(cleared).join(', ')}]`);
+    useVehicleStore.getState().updateOBD(cleared as Partial<OBDData>);
+  }
 }
 
 /** Check if a PID is enabled for polling. */

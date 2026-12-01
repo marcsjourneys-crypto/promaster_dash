@@ -11,6 +11,7 @@ import {
   setSlot,
   pollPidIds,
   ALERT_PIDS,
+  clearedReadings,
 } from '../gaugeLayout';
 
 const page = (s: { pages: { layout: string; slots: (string | null)[] }[] }) => s.pages[0];
@@ -133,6 +134,22 @@ describe('setSlot', () => {
 
   it('ignores an out-of-range slot', () => {
     expect(setSlot(DEFAULT_GAUGE_SETUP, 9, 'transF')).toEqual(DEFAULT_GAUGE_SETUP);
+  });
+});
+
+describe('clearedReadings', () => {
+  it('nulls readings that stop being polled, so their alerts clear', () => {
+    expect(clearedReadings(['transF', 'oilPressurePsi', 'oilTempF'], ['transF']))
+      .toEqual({ oilPressurePsi: null, oilTempF: null });
+  });
+
+  it('clears nothing when nothing is dropped, or on the first call', () => {
+    expect(clearedReadings(['transF'], ['transF', 'coolantF'])).toEqual({});
+    expect(clearedReadings([], ['transF'])).toEqual({});
+  });
+
+  it('only touches registry readings', () => {
+    expect(clearedReadings(['bogus', 'transF'], [])).toEqual({ transF: null });
   });
 });
 

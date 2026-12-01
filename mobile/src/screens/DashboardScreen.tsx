@@ -49,7 +49,7 @@ export function DashboardScreen({
 
   const store = useVehicleStore();
   const {
-    speedMph,
+    speedMph, obdSpeedMph,
     headingDeg, elevationFt, gradePct, climbing,
     tripActive, tripStartTs, tripDistanceMi,
     alertMessage, alertPriority,
@@ -59,8 +59,11 @@ export function DashboardScreen({
 
   // Edit mode holds a draft; nothing is saved until Done. Locked above 5 mph:
   // fiddling with a picker is not something to do while driving.
+  // GPS speed alone is not enough: iOS reports no speed (null here) in tunnels
+  // and urban canyons while driving. OBD speed is polled unconditionally, so
+  // take whichever is higher.
   const EDIT_MAX_MPH = 5;
-  const moving = (speedMph ?? 0) > EDIT_MAX_MPH;
+  const moving = Math.max(speedMph ?? 0, obdSpeedMph ?? 0) > EDIT_MAX_MPH;
   const [draft, setDraft] = React.useState<GaugeSetup | null>(null);
   const [pickerSlot, setPickerSlot] = React.useState<number | null>(null);
   const editing = draft !== null;
@@ -71,6 +74,12 @@ export function DashboardScreen({
       setDraft(null); // discard: the van started moving
     }
   }, [moving, editing]);
+
+  // While editing, leaving the screen would silently drop the draft, so the
+  // other buttons are inert until Done or Cancel.
+  const go = (screen: Screen) => {
+    if (!editing) onNavigate?.(screen);
+  };
 
   const shownSetup = draft ?? gaugeSetup;
   const page = shownSetup.pages[0];
@@ -99,7 +108,7 @@ export function DashboardScreen({
       <View style={styles.statusBar}>
         <Pressable
           style={styles.homeBtn}
-          onPress={() => onNavigate?.('home')}
+          onPress={() => go('home')}
           accessibilityRole="button"
           accessibilityLabel="Home"
         >
@@ -127,16 +136,16 @@ export function DashboardScreen({
       <View style={styles.statusBar}>
         <StatusPill label="ELEV" value={`${elevStr} ${units.elevationLabel}`} />
         <StatusPill label="GRADE" value={gradeStr} />
-        <Pressable onPress={() => onNavigate?.('ble')}>
+        <Pressable onPress={() => go('ble')}>
           <StatusPill label="BLE" value={bleConnected ? 'ON' : '--'} />
         </Pressable>
-        <Pressable style={styles.iconBtn} onPress={() => onNavigate?.('settings')}>
+        <Pressable style={styles.iconBtn} onPress={() => go('settings')}>
           <Text style={styles.iconBtnText}>{'\u2699'}</Text>
         </Pressable>
       </View>
 
       {/* ---- Alert Banner ---- */}
-      <AlertBanner message={alertMessage} priority={alertPriority} onPress={() => onNavigate?.('alerts')} />
+      <AlertBanner message={alertMessage} priority={alertPriority} onPress={() => go('alerts')} />
 
       {/* ---- Live Trip Bar ---- */}
       {tripActive && (
