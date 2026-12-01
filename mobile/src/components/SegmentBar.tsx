@@ -14,7 +14,7 @@ interface SegmentBarProps {
   mode: GaugeMode;
   warn: number | null;  // warn threshold (or null for info-only gauges)
   crit: number | null;  // crit threshold (or null for info-only gauges)
-  /** Display multiplier for focus mode. 1 = normal dashboard. */
+  /** Display multiplier, from the slot size (barScale). 1 = a ~170 x 140 pt card. */
   scale?: number;
 }
 

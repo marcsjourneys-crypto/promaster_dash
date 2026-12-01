@@ -17,7 +17,7 @@ interface GaugeCardProps {
   mode: GaugeMode;
   warn: number | null;
   crit: number | null;
-  /** Display multiplier for focus mode. 1 = normal dashboard. */
+  /** Display multiplier, from the slot size (barScale). 1 = a ~170 x 140 pt card. */
   scale?: number;
 }
 

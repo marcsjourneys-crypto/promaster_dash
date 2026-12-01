@@ -33,7 +33,6 @@ it('signs fuel trim', () => {
   expect(formatGaugeValue(stft, -3.5, IMP)).toBe('-3.5');
 });
 
-// Oil pressure is the gauge focus mode was requested for.
 it('formats pressure_low with no decimals', () => {
   expect(formatGaugeValue(oil, 41.6, IMP)).toBe('42');
 });
@@ -85,7 +84,7 @@ describe('gaugeCardProps', () => {
     expect(p.crit).toBe(245);
   });
 
-  it('does not set scale — focus mode owns that', () => {
+  it('does not set scale — the slot size owns that', () => {
     expect('scale' in gaugeCardProps(trans, 200, IMP)).toBe(false);
   });
 });

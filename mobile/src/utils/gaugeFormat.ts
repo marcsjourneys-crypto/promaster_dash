@@ -56,14 +56,14 @@ export interface GaugeCardValues {
 /**
  * Build the full <GaugeCard> prop set for a PID.
  *
- * The dashboard and focus mode both render the same card, and the thresholds
- * are the reason this is shared rather than copy-pasted: `warn` and `crit` must
+ * Every registry gauge slot renders through this, and the thresholds are the
+ * reason this is shared rather than copy-pasted: `warn` and `crit` must
  * pass through the same unit conversion as `value`, `min` and `max`. If one
  * side is converted and the other is not, a critical reading renders inside the
  * healthy zone of the segment bar — silently, with no error anywhere.
  *
- * `scale` is deliberately excluded: it is a per-view display choice (focus mode
- * passes FOCUS_SCALE, the dashboard leaves it at 1), not a property of the PID.
+ * `scale` is deliberately excluded: it comes from the slot size (barScale), not
+ * from the PID.
  */
 export function gaugeCardProps(
   pid: PidDef,

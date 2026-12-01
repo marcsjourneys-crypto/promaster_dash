@@ -1,21 +1,20 @@
 /** Main dashboard screen — the primary driving view. */
 
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, SafeAreaView, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Pressable, SafeAreaView } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useVehicleStore } from '../store/vehicleStore';
-import type { OBDData } from '../store/vehicleStore';
-import { GaugeCard } from '../components/GaugeCard';
 import { AlertBanner } from '../components/AlertBanner';
 import { StatusPill } from '../components/StatusPill';
 import { colors, fonts } from '../config/theme';
-import { getSortedPids, isFuelTrimSupported } from '../config/pidRegistry';
 import { forceEndTrip } from '../services/tripManager';
 import { IMPERIAL_UNITS, type Units } from '../utils/units';
-import { gaugeCardProps } from '../utils/gaugeFormat';
-import { resolveFocusGauges } from '../utils/focusLayout';
-import { FocusView } from '../components/FocusView';
+import type { GaugeReadings } from '../utils/gaugeFormat';
+import { GaugeLayout } from '../components/GaugeLayout';
+import { EditStrip } from '../components/EditStrip';
+import { GaugePicker } from '../components/GaugePicker';
+import { changeLayout, setSlot, type GaugeSetup } from '../config/gaugeLayout';
 import type { Screen } from '../utils/navigation';
 
 function cardinal(deg: number): string {
@@ -35,26 +34,22 @@ function formatTripTime(startTs: number | null): string {
 
 interface DashboardScreenProps {
   onNavigate?: (screen: Screen) => void;
-  enabledPids?: string[];
   units?: Units;
-  focusPids?: string[];
-  focusActive?: boolean;
-  onSetFocusActive?: (active: boolean) => void;
+  gaugeSetup: GaugeSetup;
+  onSaveGaugeSetup: (s: GaugeSetup) => void;
 }
 
 export function DashboardScreen({
   onNavigate,
-  enabledPids = [],
   units = IMPERIAL_UNITS,
-  focusPids = [],
-  focusActive = false,
-  onSetFocusActive,
+  gaugeSetup,
+  onSaveGaugeSetup,
 }: DashboardScreenProps) {
   useKeepAwake();
 
   const store = useVehicleStore();
   const {
-    rpm, speedMph,
+    speedMph,
     headingDeg, elevationFt, gradePct, climbing,
     tripActive, tripStartTs, tripDistanceMi,
     alertMessage, alertPriority,
@@ -62,47 +57,31 @@ export function DashboardScreen({
     supportedMode01Pids, mode01DiscoveryDone,
   } = store;
 
+  // Edit mode holds a draft; nothing is saved until Done. Locked above 5 mph:
+  // fiddling with a picker is not something to do while driving.
+  const EDIT_MAX_MPH = 5;
+  const moving = (speedMph ?? 0) > EDIT_MAX_MPH;
+  const [draft, setDraft] = React.useState<GaugeSetup | null>(null);
+  const [pickerSlot, setPickerSlot] = React.useState<number | null>(null);
+  const editing = draft !== null;
+
+  React.useEffect(() => {
+    if (moving && editing) {
+      setPickerSlot(null);
+      setDraft(null); // discard: the van started moving
+    }
+  }, [moving, editing]);
+
+  const shownSetup = draft ?? gaugeSetup;
+  const page = shownSetup.pages[0];
+  const discovery = { supported: supportedMode01Pids, done: mode01DiscoveryDone };
+
   // Force re-render for trip timer
   const [, setTick] = React.useState(0);
   React.useEffect(() => {
     const timer = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const focusGauges = React.useMemo(
-    () => resolveFocusGauges(
-      focusPids,
-      { supported: supportedMode01Pids, done: mode01DiscoveryDone },
-      enabledPids,
-    ),
-    [focusPids, enabledPids, supportedMode01Pids, mode01DiscoveryDone],
-  );
-
-  // focusActive is persisted, so a stale `true` survives restarts. If the last
-  // focusable gauge goes away (disabled in Settings, or denied by discovery),
-  // the render below falls back and the toggle hides — but the flag would stay
-  // set, and re-enabling that gauge weeks later would drop the driver straight
-  // into full-screen focus with no tap that asked for it. Clear it instead.
-  //
-  // Must stay above the early return: no hook in this component may be
-  // conditionally skipped.
-  React.useEffect(() => {
-    if (focusActive && focusGauges.length === 0) {
-      onSetFocusActive?.(false);
-    }
-  }, [focusActive, focusGauges.length, onSetFocusActive]);
-
-  // Empty selection falls back to the normal dashboard — never a blank screen
-  if (focusActive && focusGauges.length > 0) {
-    return (
-      <FocusView
-        gauges={focusGauges}
-        units={units}
-        onExit={() => onSetFocusActive?.(false)}
-        onNavigate={onNavigate}
-      />
-    );
-  }
 
   const headingStr =
     headingDeg !== null
@@ -113,15 +92,6 @@ export function DashboardScreen({
     gradePct !== null
       ? `${climbing ? '^' : gradePct < -0.5 ? 'v' : ''} ${gradePct > 0 ? '+' : ''}${gradePct.toFixed(1)}%`
       : '-- %';
-
-  // Build list of enabled gauge cards from PID registry
-  const enabledSet = new Set(enabledPids);
-  const enabledGauges = getSortedPids().filter((pid) => {
-    if (!enabledSet.has(pid.id)) return false;
-    // Hide fuel-trim gauges for PIDs the ECU reported as unsupported after discovery
-    if (!isFuelTrimSupported(pid, { supported: supportedMode01Pids, done: mode01DiscoveryDone })) return false;
-    return true;
-  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -138,17 +108,20 @@ export function DashboardScreen({
         <StatusPill label="TRIP" value={tripActive ? formatTripTime(tripStartTs) : '--:--:--'} />
         <StatusPill label="" value={headingStr} large />
         {/*
-          Focus toggle lives here, not on the second bar: that row already
-          carries ELEV + GRADE + BLE + the settings gear, and statusBar is a
+          Edit lives here, not on the second bar: that row already carries
+          ELEV + GRADE + BLE + the settings gear, and statusBar is a
           non-wrapping row whose children do not shrink — a fifth child pushes
           the gear (the only route to Settings) off the right edge.
         */}
-        {focusGauges.length > 0 && (
-          <Pressable style={styles.focusBtn} onPress={() => onSetFocusActive?.(true)}>
-            <Text style={styles.focusBtnGlyph}>{'◱'}</Text>
-            <Text style={styles.focusBtnLabel}>FOCUS</Text>
-          </Pressable>
-        )}
+        <Pressable
+          style={[styles.editBtn, moving && styles.editBtnDisabled]}
+          onPress={() => setDraft(gaugeSetup)}
+          disabled={moving || editing}
+          accessibilityRole="button"
+          accessibilityLabel={moving ? 'Edit gauges (stop the van first)' : 'Edit gauges'}
+        >
+          <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.amber} />
+        </Pressable>
       </View>
 
       <View style={styles.statusBar}>
@@ -180,32 +153,40 @@ export function DashboardScreen({
         </View>
       )}
 
-      {/* ---- Speed hero ---- */}
-      <View style={styles.speedHero}>
-        <Text style={styles.speedValue}>{units.speed(speedMph)}</Text>
-        <Text style={styles.speedUnit}>{units.speedLabel}</Text>
-        <View style={styles.rpmChip}>
-          <Text style={styles.rpmLabel}>RPM</Text>
-          <Text style={styles.rpmValue}>{rpm !== null ? rpm.toString() : '--'}</Text>
-        </View>
+      {/* ---- Gauge layout (edit mode: strip above, slots tappable) ---- */}
+      {editing && (
+        <EditStrip
+          layout={page.layout}
+          onLayout={(l) => setDraft((d) => (d ? changeLayout(d, l) : d))}
+          onCancel={() => setDraft(null)}
+          onDone={() => { if (draft) onSaveGaugeSetup(draft); setDraft(null); }}
+        />
+      )}
+
+      <View style={styles.gauges}>
+        <GaugeLayout
+          page={page}
+          readings={store as unknown as GaugeReadings}
+          units={units}
+          discovery={discovery}
+          editing={editing}
+          onSlotPress={editing ? setPickerSlot : undefined}
+        />
       </View>
 
-      {/* ---- Gauge cards (dynamic from enabled PIDs) ---- */}
-      <ScrollView style={styles.gaugesScroll} contentContainerStyle={styles.gaugesContainer}>
-        {enabledGauges.map((pid, idx) => {
-          const rawValue = (store as any)[pid.id] as number | null;
-          // Check if this is the last item and odd count — stretch full width
-          const isLast = idx === enabledGauges.length - 1;
-          const isOddTotal = enabledGauges.length % 2 === 1;
-          const fullWidth = isLast && isOddTotal;
-
-          return (
-            <View key={pid.id} style={fullWidth ? styles.gaugeCardFull : styles.gaugeCardHalf}>
-              <GaugeCard {...gaugeCardProps(pid, rawValue, units)} />
-            </View>
-          );
-        })}
-      </ScrollView>
+      <GaugePicker
+        visible={pickerSlot !== null}
+        slotIndex={pickerSlot ?? 0}
+        slots={page.slots}
+        readings={store as unknown as GaugeReadings}
+        units={units}
+        discovery={discovery}
+        onPick={(id) => {
+          setDraft((d) => (d && pickerSlot !== null ? setSlot(d, pickerSlot, id) : d));
+          setPickerSlot(null);
+        }}
+        onClose={() => setPickerSlot(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -226,38 +207,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  // Deliberately larger than iconBtn: the focus toggle was a 12pt glyph in a
-  // ~30pt box -- under Apple's 44pt minimum touch target, and hard to pick out
-  // at a glance while driving. Grown only in height, never width: statusBar is
-  // a non-wrapping row whose children do not shrink, so horizontal growth here
-  // risks pushing a sibling off the right edge.
-  focusBtn: {
-    backgroundColor: colors.bgPill,
-    borderWidth: 2,
-    borderColor: colors.amber,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    marginLeft: 'auto',
-    alignItems: 'center',
-  },
-  // Label sits UNDER the glyph, not beside it. A side-by-side layout would add
-  // ~50pt of width, and statusBar is a non-wrapping row whose children do not
-  // shrink — the widest sibling would get pushed off a narrow screen. Stacking
-  // keeps the width driven by the 5-character label instead.
-  focusBtnGlyph: {
-    color: colors.amber,
-    fontSize: 26,
-    fontWeight: '800',
-    lineHeight: 29,
-  },
-  focusBtnLabel: {
-    color: colors.amber,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1,
-    marginTop: 1,
-  },
   iconBtn: {
     backgroundColor: colors.bgPill,
     borderWidth: 1,
@@ -267,7 +216,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   // Fixed 44pt square: Apple's minimum touch target, and no wider, because this
-  // row does not wrap and its children do not shrink (see focusBtn).
+  // row does not wrap and its children do not shrink.
   homeBtn: {
     backgroundColor: colors.bgPill,
     borderWidth: 1,
@@ -277,6 +226,21 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Same 44pt square as homeBtn, pushed to the right edge of the row.
+  editBtn: {
+    backgroundColor: colors.bgPill,
+    borderWidth: 2,
+    borderColor: colors.amber,
+    borderRadius: 8,
+    width: 44,
+    height: 44,
+    marginLeft: 'auto',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editBtnDisabled: {
+    opacity: 0.35,
   },
   iconBtnText: {
     color: colors.textPrimary,
@@ -327,63 +291,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 
-  // ---- Speed hero ----
-  speedHero: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    gap: 8,
-  },
-  speedValue: {
-    color: colors.textPrimary,
-    fontSize: 72,
-    fontWeight: '900',
-    lineHeight: 76,
-  },
-  speedUnit: {
-    color: colors.textMuted,
-    fontSize: fonts.sizeXl,
-    fontWeight: '800',
-  },
-  rpmChip: {
-    backgroundColor: colors.bgPill,
-    borderWidth: 1,
-    borderColor: colors.amberBorder,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginLeft: 12,
-    alignItems: 'center',
-  },
-  rpmLabel: {
-    color: colors.textMuted,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  rpmValue: {
-    color: colors.textPrimary,
-    fontSize: fonts.sizeLg,
-    fontWeight: '900',
-  },
-
   // ---- Gauges ----
-  gaugesScroll: {
+  gauges: {
     flex: 1,
-    marginVertical: 4,
-  },
-  gaugesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  gaugeCardHalf: {
-    width: '48.5%',
-    minHeight: 120,
-  },
-  gaugeCardFull: {
-    width: '100%',
-    minHeight: 120,
+    marginTop: 4,
   },
 });

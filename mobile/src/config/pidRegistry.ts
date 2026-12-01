@@ -267,8 +267,8 @@ export interface Mode01Discovery {
  * always renderable. Before discovery finishes we assume supported, so gauges
  * are not hidden during the first seconds of a connection.
  *
- * Lives here rather than beside either caller so the dashboard and focus mode
- * cannot drift apart.
+ * Lives here rather than beside either caller so the gauge screen and the
+ * gauge picker cannot drift apart.
  */
 export function isFuelTrimSupported(
   pid: PidDef,

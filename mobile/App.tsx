@@ -21,6 +21,7 @@ import { useVehicleStore } from './src/store/vehicleStore';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { VehicleDataPipeline } from './src/components/VehicleDataPipeline';
 import { pushScreen, popScreen, type Screen } from './src/utils/navigation';
+import { pollPidIds, type GaugeSetup } from './src/config/gaugeLayout';
 
 export default function App() {
   // History stack; the visible screen is the top. Home is always the root.
@@ -54,7 +55,7 @@ export default function App() {
       const { accepted } = await loadDisclaimerStatus();
 
       setSettings(s);
-      setEnabledPids(s.enabledPids);
+      setEnabledPids(pollPidIds(s.gaugeSetup));
       setDisclaimerAccepted(accepted);
       setDbReady(true); // triggers splash to begin hiding
 
@@ -112,20 +113,18 @@ export default function App() {
   const handleSettingsBack = useCallback(() => {
     loadSettings().then((s) => {
       setSettings(s);
-      setEnabledPids(s.enabledPids);
+      setEnabledPids(pollPidIds(s.gaugeSetup));
     });
     setStack((prev) => popScreen(prev));
   }, []);
 
-  // `next` is built outside the updater on purpose: a setState updater must be
-  // pure, and under StrictMode React invokes it twice — so the write ran twice
-  // per toggle. The promise is also handled here rather than left floating.
-  // Persisting focusActive is best-effort (worst case the toggle does not
-  // survive a restart), so this swallows the failure instead of awaiting it the
-  // way SettingsScreen.handleSave does.
-  const handleSetFocusActive = useCallback((active: boolean) => {
-    const next = { ...settings, focusActive: active };
+  // Saved from the gauge screen's edit mode. `next` is built outside the
+  // updater: a setState updater must be pure, and StrictMode calls it twice.
+  // The poll list follows the setup so newly placed gauges get data.
+  const handleSaveGaugeSetup = useCallback((gaugeSetup: GaugeSetup) => {
+    const next = { ...settings, gaugeSetup };
     setSettings(next);
+    setEnabledPids(pollPidIds(gaugeSetup));
     saveSettings(next).catch(() => {});
   }, [settings]);
 
@@ -154,11 +153,9 @@ export default function App() {
           {screen === 'dashboard' && (
             <DashboardScreen
               onNavigate={handleNavigate}
-              enabledPids={settings.enabledPids}
               units={units}
-              focusPids={settings.focusPids}
-              focusActive={settings.focusActive}
-              onSetFocusActive={handleSetFocusActive}
+              gaugeSetup={settings.gaugeSetup}
+              onSaveGaugeSetup={handleSaveGaugeSetup}
             />
           )}
           {screen === 'trips' && (

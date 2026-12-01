@@ -21,14 +21,8 @@ import {
   type TransMode,
 } from '../config/settings';
 import { applyTransModeChange } from '../services/transPathResolver';
-import {
-  getPidsByGroup,
-  getSortedPids,
-  GROUP_LABELS,
-  type PidGroup,
-  type PidDef,
-} from '../config/pidRegistry';
-import { MAX_FOCUS_GAUGES } from '../utils/focusLayout';
+import { type PidDef } from '../config/pidRegistry';
+import { DEFAULT_GAUGE_SETUP } from '../config/gaugeLayout';
 import { cleanupOldTrips } from '../services/loggingService';
 import { useVehicleStore } from '../store/vehicleStore';
 import type { Screen } from '../utils/navigation';
@@ -55,29 +49,6 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
 
   const update = useCallback((key: keyof Settings, value: number | boolean | string | string[]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
-    setModified(true);
-  }, []);
-
-  const togglePid = useCallback((pidId: string) => {
-    setSettings((prev) => {
-      const current = prev.enabledPids;
-      const next = current.includes(pidId)
-        ? current.filter((id) => id !== pidId)
-        : [...current, pidId];
-      return { ...prev, enabledPids: next };
-    });
-    setModified(true);
-  }, []);
-
-  const toggleFocusPid = useCallback((pidId: string) => {
-    setSettings((prev) => {
-      const current = prev.focusPids;
-      if (current.includes(pidId)) {
-        return { ...prev, focusPids: current.filter((id) => id !== pidId) };
-      }
-      if (current.length >= MAX_FOCUS_GAUGES) return prev; // cap
-      return { ...prev, focusPids: [...current, pidId] };
-    });
     setModified(true);
   }, []);
 
@@ -120,9 +91,6 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
     );
   }, [settings.dataRetentionDays]);
 
-  const pidGroups = getPidsByGroup();
-  const enabledSet = new Set(settings.enabledPids);
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -150,189 +118,120 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
         {activeTab === 'gauges' && (
           <>
-            <Text style={styles.sectionHeader}>FOCUS GAUGES</Text>
+            <Text style={styles.sectionHeader}>GAUGE LAYOUT</Text>
             <Text style={styles.infoText}>
-              Pick up to {MAX_FOCUS_GAUGES} gauges to show full-screen. Tap the
-              focus button on the dashboard to switch. Only gauges enabled below
-              can be focused — the app has to be reading a gauge to display it.
+              Choose the layout and what each slot shows from the gauge screen: tap
+              the pencil (top right) while stopped. Readings the alerts need are
+              always read from the van, whether or not they are on screen.
             </Text>
-            {getSortedPids().filter((p) => enabledSet.has(p.id)).map((pid) => {
-              const on = settings.focusPids.includes(pid.id);
-              const capped = !on && settings.focusPids.length >= MAX_FOCUS_GAUGES;
-              return (
-                <View key={`focus-${pid.id}`} style={styles.switchRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.switchLabel}>{pid.label}</Text>
-                    <Text style={styles.switchHint}>
-                      {capped ? `Limit of ${MAX_FOCUS_GAUGES} reached` : pid.unit}
-                    </Text>
-                  </View>
-                  <Switch
-                    value={on}
-                    disabled={capped}
-                    onValueChange={() => toggleFocusPid(pid.id)}
-                    trackColor={{ false: 'rgba(60, 55, 45, 1)', true: 'rgba(180, 130, 50, 0.6)' }}
-                    thumbColor={on ? colors.amber : 'rgba(150, 140, 120, 1)'}
-                  />
-                </View>
-              );
-            })}
-            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>DASHBOARD GAUGES</Text>
-            <Text style={styles.infoText}>
-              Toggle which gauges appear on the dashboard. RPM and Speed are always shown.
-            </Text>
-            {(Object.keys(pidGroups) as PidGroup[]).map((group) => {
-              const pids = pidGroups[group];
-              if (pids.length === 0) return null;
-              return (
-                <View key={group}>
-                  <Text style={[styles.sectionHeader, { marginTop: 16 }]}>{GROUP_LABELS[group]}</Text>
-                  {pids.map((pid) => (
-                    <View key={pid.id} style={styles.switchRow}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.switchLabel}>{pid.label}</Text>
-                        <Text style={styles.switchHint}>{pid.unit}</Text>
-                      </View>
-                      <Switch
-                        value={enabledSet.has(pid.id)}
-                        onValueChange={() => togglePid(pid.id)}
-                        trackColor={{ false: 'rgba(60, 55, 45, 1)', true: 'rgba(180, 130, 50, 0.6)' }}
-                        thumbColor={enabledSet.has(pid.id) ? colors.amber : 'rgba(150, 140, 120, 1)'}
-                      />
-                    </View>
-                  ))}
-                </View>
-              );
-            })}
+            <Pressable
+              style={styles.dataBtn}
+              onPress={() => {
+                Alert.alert('Reset gauge layout', 'Go back to the default six gauges?', [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Reset',
+                    style: 'destructive',
+                    onPress: () => {
+                      setSettings((prev) => ({ ...prev, gaugeSetup: DEFAULT_GAUGE_SETUP }));
+                      setModified(true);
+                    },
+                  },
+                ]);
+              }}
+            >
+              <Text style={styles.dataBtnText}>RESET GAUGE LAYOUT</Text>
+            </Pressable>
           </>
         )}
 
         {activeTab === 'thresholds' && (
           <>
-            {enabledSet.has('transF') && (
-              <>
-                <Text style={styles.sectionHeader}>TRANS TEMP</Text>
-                <Text style={styles.thresholdHint}>{'Recommended 170\u2013210\u00b0F  \u00b7  Critical 245\u00b0F'}</Text>
-                <ValueStepper
-                  label="Warning"
-                  min={180} max={240} value={settings.transWarnF} suffix={'\u00b0F'}
-                  onChange={(v) => update('transWarnF', v)}
-                />
-                <ValueStepper
-                  label="Critical"
-                  min={200} max={265} value={settings.transCritF} suffix={'\u00b0F'}
-                  onChange={(v) => update('transCritF', v)}
-                />
-              </>
-            )}
+            <Text style={styles.sectionHeader}>TRANS TEMP</Text>
+            <Text style={styles.thresholdHint}>{'Recommended 170\u2013210\u00b0F  \u00b7  Critical 245\u00b0F'}</Text>
+            <ValueStepper
+              label="Warning"
+              min={180} max={240} value={settings.transWarnF} suffix={'\u00b0F'}
+              onChange={(v) => update('transWarnF', v)}
+            />
+            <ValueStepper
+              label="Critical"
+              min={200} max={265} value={settings.transCritF} suffix={'\u00b0F'}
+              onChange={(v) => update('transCritF', v)}
+            />
 
-            {enabledSet.has('coolantF') && (
-              <>
-                <Text style={[styles.sectionHeader, { marginTop: 20 }]}>COOLANT TEMP</Text>
-                <Text style={styles.thresholdHint}>{'Normal 195\u2013230\u00b0F (Pentastar runs hot)  \u00b7  Critical 255\u00b0F'}</Text>
-                <ValueStepper
-                  label="Warning"
-                  min={215} max={260} value={settings.coolantWarnF} suffix={'\u00b0F'}
-                  onChange={(v) => update('coolantWarnF', v)}
-                />
-                <ValueStepper
-                  label="Critical"
-                  min={230} max={275} value={settings.coolantCritF} suffix={'\u00b0F'}
-                  onChange={(v) => update('coolantCritF', v)}
-                />
-              </>
-            )}
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>COOLANT TEMP</Text>
+            <Text style={styles.thresholdHint}>{'Normal 195\u2013230\u00b0F (Pentastar runs hot)  \u00b7  Critical 255\u00b0F'}</Text>
+            <ValueStepper
+              label="Warning"
+              min={215} max={260} value={settings.coolantWarnF} suffix={'\u00b0F'}
+              onChange={(v) => update('coolantWarnF', v)}
+            />
+            <ValueStepper
+              label="Critical"
+              min={230} max={275} value={settings.coolantCritF} suffix={'\u00b0F'}
+              onChange={(v) => update('coolantCritF', v)}
+            />
 
-            {enabledSet.has('voltageV') && (
-              <>
-                <Text style={[styles.sectionHeader, { marginTop: 20 }]}>VOLTAGE</Text>
-                <Text style={styles.thresholdHint}>{'Normal 13.5\u201314.7V  \u00b7  Low alert 12.2V'}</Text>
-                <ValueStepper
-                  label="Low"
-                  min={10} max={13.5} value={settings.voltLow} suffix="V" decimals={1} step={0.1}
-                  onChange={(v) => update('voltLow', v)}
-                />
-                <ValueStepper
-                  label="High"
-                  min={14} max={16} value={settings.voltHigh} suffix="V" decimals={1} step={0.1}
-                  onChange={(v) => update('voltHigh', v)}
-                />
-              </>
-            )}
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>VOLTAGE</Text>
+            <Text style={styles.thresholdHint}>{'Normal 13.5\u201314.7V  \u00b7  Low alert 12.2V'}</Text>
+            <ValueStepper
+              label="Low"
+              min={10} max={13.5} value={settings.voltLow} suffix="V" decimals={1} step={0.1}
+              onChange={(v) => update('voltLow', v)}
+            />
+            <ValueStepper
+              label="High"
+              min={14} max={16} value={settings.voltHigh} suffix="V" decimals={1} step={0.1}
+              onChange={(v) => update('voltHigh', v)}
+            />
 
-            {enabledSet.has('oilPressurePsi') && (
-              <>
-                <Text style={[styles.sectionHeader, { marginTop: 20 }]}>OIL PRESSURE</Text>
-                <Text style={styles.thresholdHint}>{'Normal 30\u201360 PSI driving  \u00b7  Critical below 7 PSI'}</Text>
-                <ValueStepper
-                  label="Warning (below)"
-                  min={10} max={45} value={settings.oilPressureWarnPsi} suffix=" PSI"
-                  onChange={(v) => update('oilPressureWarnPsi', v)}
-                />
-                <ValueStepper
-                  label="Critical (below)"
-                  min={3} max={20} value={settings.oilPressureCritPsi} suffix=" PSI"
-                  onChange={(v) => update('oilPressureCritPsi', v)}
-                />
-              </>
-            )}
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>OIL PRESSURE</Text>
+            <Text style={styles.thresholdHint}>{'Normal 30\u201360 PSI driving  \u00b7  Critical below 7 PSI'}</Text>
+            <ValueStepper
+              label="Warning (below)"
+              min={10} max={45} value={settings.oilPressureWarnPsi} suffix=" PSI"
+              onChange={(v) => update('oilPressureWarnPsi', v)}
+            />
+            <ValueStepper
+              label="Critical (below)"
+              min={3} max={20} value={settings.oilPressureCritPsi} suffix=" PSI"
+              onChange={(v) => update('oilPressureCritPsi', v)}
+            />
 
-            {enabledSet.has('oilTempF') && (
-              <>
-                <Text style={[styles.sectionHeader, { marginTop: 20 }]}>OIL TEMP</Text>
-                <Text style={styles.thresholdHint}>{'Normal 200\u2013220\u00b0F  \u00b7  Critical 250\u00b0F'}</Text>
-                <ValueStepper
-                  label="Warning"
-                  min={190} max={255} value={settings.oilTempWarnF} suffix={'\u00b0F'}
-                  onChange={(v) => update('oilTempWarnF', v)}
-                />
-                <ValueStepper
-                  label="Critical"
-                  min={210} max={275} value={settings.oilTempCritF} suffix={'\u00b0F'}
-                  onChange={(v) => update('oilTempCritF', v)}
-                />
-              </>
-            )}
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>OIL TEMP</Text>
+            <Text style={styles.thresholdHint}>{'Normal 200\u2013220\u00b0F  \u00b7  Critical 250\u00b0F'}</Text>
+            <ValueStepper
+              label="Warning"
+              min={190} max={255} value={settings.oilTempWarnF} suffix={'\u00b0F'}
+              onChange={(v) => update('oilTempWarnF', v)}
+            />
+            <ValueStepper
+              label="Critical"
+              min={210} max={275} value={settings.oilTempCritF} suffix={'\u00b0F'}
+              onChange={(v) => update('oilTempCritF', v)}
+            />
 
-            {enabledSet.has('intakeAirF') && (
-              <>
-                <Text style={[styles.sectionHeader, { marginTop: 20 }]}>INTAKE AIR TEMP</Text>
-                <Text style={styles.thresholdHint}>{'Normal 70\u2013120\u00b0F  \u00b7  Critical 200\u00b0F'}</Text>
-                <ValueStepper
-                  label="Warning"
-                  min={120} max={200} value={settings.intakeAirWarnF} suffix={'\u00b0F'}
-                  onChange={(v) => update('intakeAirWarnF', v)}
-                />
-                <ValueStepper
-                  label="Critical"
-                  min={140} max={230} value={settings.intakeAirCritF} suffix={'\u00b0F'}
-                  onChange={(v) => update('intakeAirCritF', v)}
-                />
-              </>
-            )}
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>INTAKE AIR TEMP</Text>
+            <Text style={styles.thresholdHint}>{'Normal 70\u2013120\u00b0F  \u00b7  Critical 200\u00b0F'}</Text>
+            <ValueStepper
+              label="Warning"
+              min={120} max={200} value={settings.intakeAirWarnF} suffix={'\u00b0F'}
+              onChange={(v) => update('intakeAirWarnF', v)}
+            />
+            <ValueStepper
+              label="Critical"
+              min={140} max={230} value={settings.intakeAirCritF} suffix={'\u00b0F'}
+              onChange={(v) => update('intakeAirCritF', v)}
+            />
 
-            {(enabledSet.has('stftBank1Pct') || enabledSet.has('ltftBank1Pct') ||
-              enabledSet.has('stftBank2Pct') || enabledSet.has('ltftBank2Pct')) && (
-              <>
-                <Text style={[styles.sectionHeader, { marginTop: 20 }]}>FUEL TRIM</Text>
-                <Text style={styles.thresholdHint}>{'Normal ±5%  ·  Concern beyond ±10%'}</Text>
-                <ValueStepper
-                  label="Warning (absolute %)"
-                  min={3} max={25} value={settings.fuelTrimWarnPct} suffix="%" step={1}
-                  onChange={(v) => update('fuelTrimWarnPct', v)}
-                />
-              </>
-            )}
-
-            {!enabledSet.has('transF') && !enabledSet.has('coolantF') && !enabledSet.has('voltageV') &&
-             !enabledSet.has('oilPressurePsi') && !enabledSet.has('oilTempF') && !enabledSet.has('intakeAirF') &&
-             !enabledSet.has('stftBank1Pct') && !enabledSet.has('ltftBank1Pct') &&
-             !enabledSet.has('stftBank2Pct') && !enabledSet.has('ltftBank2Pct') && (
-              <Text style={styles.infoText}>
-                No gauges with configurable thresholds are enabled.{'\n'}
-                Enable gauges in the GAUGES tab first.
-              </Text>
-            )}
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>FUEL TRIM</Text>
+            <Text style={styles.thresholdHint}>{'Normal ±5%  ·  Concern beyond ±10%'}</Text>
+            <ValueStepper
+              label="Warning (absolute %)"
+              min={3} max={25} value={settings.fuelTrimWarnPct} suffix="%" step={1}
+              onChange={(v) => update('fuelTrimWarnPct', v)}
+            />
           </>
         )}
 

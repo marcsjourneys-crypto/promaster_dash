@@ -47,7 +47,8 @@
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
-      "^expo-sqlite$": "<rootDir>/src/services/__mocks__/expo-sqlite.ts"
+      "^expo-sqlite$": "<rootDir>/src/services/__mocks__/expo-sqlite.ts",
+      "^@react-native-async-storage/async-storage$": "@react-native-async-storage/async-storage/jest/async-storage-mock"
     }
   }
 }

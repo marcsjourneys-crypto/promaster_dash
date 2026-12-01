@@ -2,6 +2,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDefaultEnabledPids } from './pidRegistry';
+import { DEFAULT_GAUGE_SETUP, normalizeSetup, setupFromEnabledPids, type GaugeSetup } from './gaugeLayout';
 
 const STORAGE_KEY = 'promaster_dash_settings';
 
@@ -45,15 +46,11 @@ export interface Settings {
   tempUnit: TempUnit;
   speedUnit: SpeedUnit;
 
-  // Focus mode — up to 3 gauges rendered full-screen
-  focusPids: string[];
-  focusActive: boolean;
-
   // Data management
   dataRetentionDays: number;
 
-  // Enabled gauges (PID ids from pidRegistry)
-  enabledPids: string[];
+  // Gauge screen: layout and gauge per slot (see config/gaugeLayout.ts)
+  gaugeSetup: GaugeSetup;
 
   // Maintenance
   severeDuty: boolean;
@@ -83,10 +80,8 @@ export const DEFAULT_SETTINGS: Settings = {
   startNightMode: false,
   tempUnit: 'F',
   speedUnit: 'mph',
-  focusPids: [],
-  focusActive: false,
   dataRetentionDays: 365,
-  enabledPids: getDefaultEnabledPids(),
+  gaugeSetup: DEFAULT_GAUGE_SETUP,
   severeDuty: false,
   maintenanceWizardComplete: false,
   transMode: 'auto',
@@ -97,14 +92,26 @@ export async function loadSettings(): Promise<Settings> {
   try {
     const json = await AsyncStorage.getItem(STORAGE_KEY);
     if (json) {
-      const stored = JSON.parse(json);
       // Merge with defaults so new keys get default values
-      return { ...DEFAULT_SETTINGS, ...stored };
+      return migrateStoredSettings(JSON.parse(json));
     }
   } catch (e) {
     console.warn('Failed to load settings:', e);
   }
   return { ...DEFAULT_SETTINGS };
+}
+
+/**
+ * Merge a stored blob over the defaults, migrating the pre-2026-12 gauge fields
+ * (enabledPids, focusPids, focusActive) to gaugeSetup. A blob with no
+ * enabledPids predates that field, when the registry defaults applied.
+ */
+export function migrateStoredSettings(stored: Record<string, unknown>): Settings {
+  const { enabledPids, focusPids: _f, focusActive: _a, gaugeSetup, ...rest } = stored;
+  const setup = gaugeSetup !== undefined
+    ? normalizeSetup(gaugeSetup)
+    : setupFromEnabledPids(enabledPids ?? getDefaultEnabledPids());
+  return { ...DEFAULT_SETTINGS, ...(rest as Partial<Settings>), gaugeSetup: setup };
 }
 
 /** Save settings to AsyncStorage. */
