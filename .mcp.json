@@ -2,7 +2,7 @@
   "mcpServers": {
     "obsidian": {
       "command": "cmd",
-      "args": ["/c", "npx", "@bitbonsai/mcpvault@latest", "c:\\thetool"]
+      "args": ["/c", "npx", "@bitbonsai/mcpvault@latest", "c:\\Promaster"]
     }
   }
 }
