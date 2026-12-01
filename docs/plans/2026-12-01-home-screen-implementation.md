@@ -708,7 +708,9 @@ git commit -m "feat: Home button on the gauge screen; drop the bottom nav row"
 ### Task 9: Check on the phone
 
 Build on the Mac (see the vault's `Local iOS Builds`): pull `redesign`, `npm install`
-in `mobile/`, then `npm run ios:device`. Check:
+in `mobile/`, then `npx expo prebuild --platform ios` (or `npm run prebuild:ios`) so
+the new native pieces are linked — Task 3 added `expo-font` as a config plugin and the
+icon fonts, so a JS-only reload is not enough. Then `npm run ios:device`. Check:
 
 1. The app opens on Home; Gauges is the full-width top tile.
 2. Maintenance tile: red "N overdue", amber "N due soon", or "All up to date".

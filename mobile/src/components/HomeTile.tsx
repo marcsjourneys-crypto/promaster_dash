@@ -18,7 +18,9 @@ interface HomeTileProps {
 }
 
 const TONE_COLOR: Record<TileTone, string> = {
-  normal: 'rgba(150, 145, 135, 0.78)',
+  // Readable in windshield glare: ~5.5:1 on the tile (the dimmer grey used
+  // elsewhere in the app is ~3.7:1, under the 4.5:1 minimum for 12pt text).
+  normal: 'rgb(185, 178, 165)',
   warn: colors.amber,
   bad: 'rgb(240, 80, 60)',
 };
@@ -41,7 +43,10 @@ export function HomeTile({ icon, title, subtitle, tone = 'normal', wide, onPress
         <MaterialCommunityIcons name={icon} size={wide ? 40 : 34} color={colors.amber} />
         <View style={wide ? styles.wideText : styles.centerText}>
           <Text style={styles.title}>{title}</Text>
-          <Text style={[styles.subtitle, { color: TONE_COLOR[tone] }]} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: TONE_COLOR[tone] }]} numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
             {subtitle}
           </Text>
         </View>

@@ -7,14 +7,15 @@ import { colors, fonts } from '../config/theme';
 import { HomeTile, type TileIcon } from '../components/HomeTile';
 import { getScheduleWithStatus } from '../services/maintenanceService';
 import { summarizeMaintenance, type TileSummary } from '../utils/maintenanceSummary';
+import type { Screen } from '../utils/navigation';
 
 interface HomeScreenProps {
-  onNavigate: (screen: string) => void;
+  onNavigate: (screen: Screen) => void;
   severeDuty: boolean;
 }
 
 interface TileDef {
-  screen: string;
+  screen: Screen;
   icon: TileIcon;
   title: string;
   subtitle: string;
@@ -47,7 +48,7 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>PROMASTER DASH</Text>
-        {version && <Text style={styles.version}>Version {version}</Text>}
+        {!!version && <Text style={styles.version}>Version {version}</Text>}
       </View>
 
       <ScrollView contentContainerStyle={styles.grid}>
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   version: {
-    color: 'rgba(150, 145, 135, 0.78)',
+    color: 'rgb(185, 178, 165)', // ~5.5:1 on the background; the old grey was under 4.5:1
     fontSize: fonts.sizeXs,
     fontWeight: '700',
     marginTop: 2,

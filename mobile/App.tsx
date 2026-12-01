@@ -20,11 +20,7 @@ import { makeUnits } from './src/utils/units';
 import { useVehicleStore } from './src/store/vehicleStore';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { VehicleDataPipeline } from './src/components/VehicleDataPipeline';
-import { pushScreen, popScreen } from './src/utils/navigation';
-
-type Screen =
-  | 'home' | 'dashboard' | 'trips' | 'ble' | 'settings' | 'alerts' | 'debug'
-  | 'maintenance' | 'codes';
+import { pushScreen, popScreen, type Screen } from './src/utils/navigation';
 
 export default function App() {
   // History stack; the visible screen is the top. Home is always the root.
