@@ -1,0 +1,80 @@
+/** One Home screen tile: icon, title, one-line subtitle, optional alert tone. */
+
+import React from 'react';
+import { Pressable, Text, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { colors, fonts } from '../config/theme';
+import type { TileTone } from '../utils/maintenanceSummary';
+
+export type TileIcon = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+interface HomeTileProps {
+  icon: TileIcon;
+  title: string;
+  subtitle: string;
+  tone?: TileTone;
+  wide?: boolean;
+  onPress: () => void;
+}
+
+const TONE_COLOR: Record<TileTone, string> = {
+  normal: 'rgba(150, 145, 135, 0.78)',
+  warn: colors.amber,
+  bad: 'rgb(240, 80, 60)',
+};
+
+export function HomeTile({ icon, title, subtitle, tone = 'normal', wide, onPress }: HomeTileProps) {
+  const alert = tone !== 'normal';
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.tile,
+        wide ? styles.wide : styles.half,
+        alert && { borderColor: TONE_COLOR[tone] },
+        pressed && styles.pressed,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${subtitle}`}
+    >
+      <View style={wide ? styles.rowContent : styles.colContent}>
+        <MaterialCommunityIcons name={icon} size={wide ? 40 : 34} color={colors.amber} />
+        <View style={wide ? styles.wideText : styles.centerText}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.subtitle, { color: TONE_COLOR[tone] }]} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  tile: {
+    backgroundColor: 'rgba(35, 32, 26, 0.90)',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 220, 160, 0.33)',
+    borderRadius: 14,
+    padding: 14,
+    justifyContent: 'center',
+  },
+  half: { width: '48.5%', minHeight: 130 },
+  wide: { width: '100%', minHeight: 100 },
+  pressed: { opacity: 0.7 },
+  colContent: { alignItems: 'center', gap: 8 },
+  rowContent: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  centerText: { alignItems: 'center' },
+  wideText: { flex: 1 },
+  title: {
+    color: colors.textPrimary,
+    fontSize: fonts.sizeMd,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  subtitle: {
+    fontSize: fonts.sizeXs,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+});
