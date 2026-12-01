@@ -31,6 +31,7 @@ import {
 import { MAX_FOCUS_GAUGES } from '../utils/focusLayout';
 import { cleanupOldTrips } from '../services/loggingService';
 import { useVehicleStore } from '../store/vehicleStore';
+import type { Screen } from '../utils/navigation';
 
 type Tab = 'thresholds' | 'trip' | 'display' | 'gauges' | 'data' | 'vehicle';
 
@@ -38,7 +39,7 @@ interface SettingsScreenProps {
   onBack: () => void;
   liveMode: boolean;
   onLiveModeChange: (live: boolean) => void;
-  onNavigate?: (screen: string) => void;
+  onNavigate?: (screen: Screen) => void;
 }
 
 export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate }: SettingsScreenProps) {

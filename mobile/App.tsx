@@ -100,9 +100,8 @@ export default function App() {
     useVehicleStore.getState().setTempUnit(settings.tempUnit);
   }, [settings.tempUnit]);
 
-  const handleNavigate = useCallback((s: string) => {
-    if (s === 'scan') s = 'codes'; // legacy route name
-    setStack((prev) => pushScreen(prev, s as Screen));
+  const handleNavigate = useCallback((s: Screen) => {
+    setStack((prev) => pushScreen(prev, s));
   }, []);
 
   const handleBack = useCallback(() => {

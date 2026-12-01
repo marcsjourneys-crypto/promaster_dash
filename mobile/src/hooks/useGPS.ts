@@ -24,7 +24,7 @@ export function useGPS(enabled: boolean) {
       return;
     }
     started.current = true;
-    dlog('GPS: useGPS pipeline starting (dashboard mounted)');
+    dlog('GPS: useGPS pipeline starting (app level, live mode)');
 
     let mounted = true;
 
@@ -36,7 +36,7 @@ export function useGPS(enabled: boolean) {
       await restoreTrip();
 
       if (!mounted) {
-        dlog('GPS: dashboard unmounted during init — watcher NOT started');
+        dlog('GPS: pipeline stopped during init (demo mode?) — watcher NOT started');
         return;
       }
 
@@ -58,6 +58,15 @@ export function useGPS(enabled: boolean) {
         const store = useVehicleStore.getState();
         onVehicleStateUpdate(store.transF, store.coolantF, dt);
       });
+
+      // Cleanup may have run while startLocationUpdates was awaiting the
+      // permission prompt; its stop was then a no-op, so stop the watcher that
+      // has just been created rather than leave GPS powered with nothing reading it.
+      if (!mounted) {
+        stopLocationUpdates();
+        dlog('GPS: pipeline stopped while starting — watcher stopped');
+        return;
+      }
 
       if (!ok) {
         dlog('GPS: pipeline start FAILED — no location updates will flow');

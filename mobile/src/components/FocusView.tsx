@@ -15,6 +15,7 @@ import { colors, fonts } from '../config/theme';
 import { gaugeCardProps } from '../utils/gaugeFormat';
 import type { PidDef } from '../config/pidRegistry';
 import type { Units } from '../utils/units';
+import type { Screen } from '../utils/navigation';
 
 /** Multiplier for gauge type in focus mode. Tune on device — see Task 9. */
 const FOCUS_SCALE = 2.4;
@@ -23,7 +24,7 @@ interface FocusViewProps {
   gauges: PidDef[];
   units: Units;
   onExit: () => void;
-  onNavigate?: (screen: string) => void;
+  onNavigate?: (screen: Screen) => void;
 }
 
 export function FocusView({ gauges, units, onExit, onNavigate }: FocusViewProps) {

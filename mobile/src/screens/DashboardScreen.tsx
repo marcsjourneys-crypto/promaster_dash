@@ -16,6 +16,7 @@ import { IMPERIAL_UNITS, type Units } from '../utils/units';
 import { gaugeCardProps } from '../utils/gaugeFormat';
 import { resolveFocusGauges } from '../utils/focusLayout';
 import { FocusView } from '../components/FocusView';
+import type { Screen } from '../utils/navigation';
 
 function cardinal(deg: number): string {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -33,7 +34,7 @@ function formatTripTime(startTs: number | null): string {
 }
 
 interface DashboardScreenProps {
-  onNavigate?: (screen: string) => void;
+  onNavigate?: (screen: Screen) => void;
   enabledPids?: string[];
   units?: Units;
   focusPids?: string[];
