@@ -1,4 +1,5 @@
 import { formatGaugeValue, gaugeCardProps } from '../gaugeFormat';
+import { displayGaugeValues, barScale } from '../gaugeFormat';
 import { getPidDef } from '../../config/pidRegistry';
 import { makeUnits } from '../units';
 
@@ -86,5 +87,65 @@ describe('gaugeCardProps', () => {
 
   it('does not set scale — focus mode owns that', () => {
     expect('scale' in gaugeCardProps(trans, 200, IMP)).toBe(false);
+  });
+});
+
+// ---- displayGaugeValues / barScale ----
+
+const NO_DISC = { supported: new Set<string>(), done: false };
+const TRIMS_DENIED = { supported: new Set<string>(['0C']), done: true };
+
+const store = {
+  speedMph: 50, rpm: 2150.4, transF: 200, coolantF: null, voltageV: 14.1,
+  oilPressurePsi: 40, oilTempF: 210, engineLoadPct: 30, intakeAirF: 90,
+  fuelLevelPct: 55, ambientAirF: 70, stftBank1Pct: 1.5, ltftBank1Pct: -2,
+  stftBank2Pct: 0, ltftBank2Pct: 0,
+};
+
+describe('displayGaugeValues', () => {
+  it('speed converts with the speed unit', () => {
+    const v = displayGaugeValues('speed', store, MET, NO_DISC);
+    expect(v.title).toBe('SPEED');
+    expect(v.value).toBe('80');
+    expect(v.unit).toBe('KPH');
+    expect(v.max).toBeCloseTo(160.9, 0);
+    expect(v.warn).toBeNull();
+  });
+
+  it('rpm is a whole number on a 0-7000 range with no zones', () => {
+    const v = displayGaugeValues('rpm', store, IMP, NO_DISC);
+    expect(v).toMatchObject({ title: 'RPM', value: '2150', unit: 'RPM', min: 0, max: 7000, warn: null, crit: null });
+  });
+
+  it('registry gauges match gaugeCardProps', () => {
+    expect(displayGaugeValues('transF', store, MET, NO_DISC))
+      .toEqual({ ...gaugeCardProps(trans, 200, MET), unsupported: false });
+  });
+
+  it('missing data shows the placeholder', () => {
+    expect(displayGaugeValues('coolantF', store, IMP, NO_DISC).value).toBe('--');
+  });
+
+  it('a fuel trim the ECU denied is marked unsupported and shows N/A', () => {
+    const v = displayGaugeValues('stftBank1Pct', store, IMP, TRIMS_DENIED);
+    expect(v.unsupported).toBe(true);
+    expect(v.value).toBe('N/A');
+    expect(v.rawValue).toBeNull();
+  });
+});
+
+describe('barScale', () => {
+  it('is about 1 for a 2-column slot in layout 6', () => {
+    expect(barScale(180, 185)).toBeCloseTo(1.06, 1);
+  });
+
+  it('grows for one big slot but is capped', () => {
+    expect(barScale(370, 560)).toBeCloseTo(2.18, 1);
+    expect(barScale(2000, 2000)).toBe(3);
+  });
+
+  it('never drops below the readable minimum', () => {
+    expect(barScale(60, 60)).toBe(0.8);
+    expect(barScale(0, 0)).toBe(0.8);
   });
 });

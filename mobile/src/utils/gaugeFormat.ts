@@ -1,7 +1,15 @@
 /** Format a store value for display on a gauge card, in the active units. */
 
-import type { GaugeMode, PidDef } from '../config/pidRegistry';
+import {
+  getPidDef,
+  isFuelTrimSupported,
+  type GaugeMode,
+  type PidDef,
+  type Mode01Discovery,
+} from '../config/pidRegistry';
+import { gaugeLabel, type GaugeId } from '../config/displayGauges';
 import type { Units } from './units';
+import { convertSpeed } from './units';
 
 export function formatGaugeValue(
   pid: PidDef,
@@ -73,4 +81,70 @@ export function gaugeCardProps(
     warn: units.gaugeValue(pid.unit, pid.warn),
     crit: units.gaugeValue(pid.unit, pid.crit),
   };
+}
+
+/** Gauge values for any slot, plus whether the vehicle can supply it at all. */
+export interface DisplayGaugeValues extends GaugeCardValues {
+  /** A fuel trim the ECU reported as unsupported: shown as N/A, never polled. */
+  unsupported: boolean;
+}
+
+/** The store fields a slot can read (OBDData plus GPS speed). */
+export type GaugeReadings = Record<string, number | null | undefined>;
+
+const SPEED_MAX_MPH = 100;
+const RPM_MAX = 7000; // no redline zone until the van's is confirmed (vault Next Steps)
+
+export function displayGaugeValues(
+  id: GaugeId,
+  readings: GaugeReadings,
+  units: Units,
+  discovery: Mode01Discovery,
+): DisplayGaugeValues {
+  if (id === 'speed') {
+    const mph = readings.speedMph ?? null;
+    return {
+      title: gaugeLabel(id),
+      value: units.speed(mph),
+      unit: units.speedLabel,
+      rawValue: mph === null ? null : convertSpeed(mph, units.speedUnit),
+      min: 0,
+      max: convertSpeed(SPEED_MAX_MPH, units.speedUnit),
+      mode: 'info',
+      warn: null,
+      crit: null,
+      unsupported: false,
+    };
+  }
+  if (id === 'rpm') {
+    const rpm = readings.rpm ?? null;
+    return {
+      title: gaugeLabel(id),
+      value: rpm === null ? '--' : Math.round(rpm).toString(),
+      unit: 'RPM',
+      rawValue: rpm,
+      min: 0,
+      max: RPM_MAX,
+      mode: 'info',
+      warn: null,
+      crit: null,
+      unsupported: false,
+    };
+  }
+  const pid = getPidDef(id)!;
+  if (!isFuelTrimSupported(pid, discovery)) {
+    return { ...gaugeCardProps(pid, null, units), value: 'N/A', unsupported: true };
+  }
+  return { ...gaugeCardProps(pid, readings[id] ?? null, units), unsupported: false };
+}
+
+/**
+ * How much to enlarge a bar gauge to fill its slot. 1 matches today's
+ * dashboard cards (~170 x 140 pt). Limited by whichever dimension runs out
+ * first, so text never overflows sideways; capped so a single gauge stays sane.
+ */
+export function barScale(width: number, height: number): number {
+  const s = Math.min(width / 170, height / 140);
+  if (!Number.isFinite(s)) return 0.8;
+  return Math.min(3, Math.max(0.8, s));
 }
