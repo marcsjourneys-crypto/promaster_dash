@@ -8,8 +8,6 @@ import type { OBDData } from '../store/vehicleStore';
 import { GaugeCard } from '../components/GaugeCard';
 import { AlertBanner } from '../components/AlertBanner';
 import { StatusPill } from '../components/StatusPill';
-import { useMockData } from '../hooks/useMockData';
-import { useGPS } from '../hooks/useGPS';
 import { colors, fonts } from '../config/theme';
 import { getSortedPids, isFuelTrimSupported } from '../config/pidRegistry';
 import { forceEndTrip } from '../services/tripManager';
@@ -35,7 +33,6 @@ function formatTripTime(startTs: number | null): string {
 
 interface DashboardScreenProps {
   onNavigate?: (screen: string) => void;
-  useLiveGPS?: boolean;
   enabledPids?: string[];
   units?: Units;
   focusPids?: string[];
@@ -45,7 +42,6 @@ interface DashboardScreenProps {
 
 export function DashboardScreen({
   onNavigate,
-  useLiveGPS = false,
   enabledPids = [],
   units = IMPERIAL_UNITS,
   focusPids = [],
@@ -53,8 +49,6 @@ export function DashboardScreen({
   onSetFocusActive,
 }: DashboardScreenProps) {
   useKeepAwake();
-  useGPS(useLiveGPS);
-  useMockData(!useLiveGPS);
 
   const store = useVehicleStore();
   const {

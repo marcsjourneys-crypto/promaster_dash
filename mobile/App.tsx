@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { AppSplash } from './src/screens/AppSplash';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -12,20 +11,25 @@ import { loadSettings, saveSettings, type Settings, DEFAULT_SETTINGS } from './s
 import { loadDisclaimerStatus, saveDisclaimerAccepted } from './src/config/legalConfig';
 import { DisclaimerScreen } from './src/screens/DisclaimerScreen';
 import { setEnabledPids } from './src/services/obdService';
-import { seedDefaultSchedule, getScheduleWithStatus } from './src/services/maintenanceService';
+import { seedDefaultSchedule } from './src/services/maintenanceService';
 import { MaintenanceScreen } from './src/screens/MaintenanceScreen';
 import { CodesScreen } from './src/screens/CodesScreen';
 import { initDatabase, seedDemoTrips, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
 import { restoreTrip, tickWatchdog } from './src/services/tripManager';
 import { makeUnits } from './src/utils/units';
 import { useVehicleStore } from './src/store/vehicleStore';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { VehicleDataPipeline } from './src/components/VehicleDataPipeline';
+import { pushScreen, popScreen } from './src/utils/navigation';
 
-type Screen = 'dashboard' | 'trips' | 'ble' | 'settings' | 'alerts' | 'debug' | 'maintenance' | 'codes';
-
-let reminderShown = false;
+type Screen =
+  | 'home' | 'dashboard' | 'trips' | 'ble' | 'settings' | 'alerts' | 'debug'
+  | 'maintenance' | 'codes';
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('dashboard');
+  // History stack; the visible screen is the top. Home is always the root.
+  const [stack, setStack] = useState<Screen[]>(['home']);
+  const screen = stack[stack.length - 1];
   const [liveMode, setLiveMode] = useState(true);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [dbReady, setDbReady] = useState(false);
@@ -34,7 +38,7 @@ export default function App() {
   const [disclaimerAccepted, setDisclaimerAccepted] = useState<boolean | null>(null);
   const demoSeeded = useRef(false);
 
-  // Load settings and DB on startup; coordinate for maintenance reminder
+  // Load settings and DB on startup
   useEffect(() => {
     let watchdogTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -59,22 +63,9 @@ export default function App() {
       setDbReady(true); // triggers splash to begin hiding
 
       if (dbOk) {
+        // The Home screen's Maintenance tile replaced the old "Maintenance Due"
+        // launch popup.
         seedDefaultSchedule().catch(() => {});
-
-        if (!reminderShown) {
-          reminderShown = true;
-          try {
-            const schedule = await getScheduleWithStatus(s.severeDuty);
-            const urgent = schedule.filter((r) => r.status === 'OVERDUE' || r.status === 'DUE SOON');
-            if (urgent.length > 0) {
-              Alert.alert(
-                'Maintenance Due',
-                urgent.map((r) => `• ${r.label} — ${r.status}`).join('\n'),
-                [{ text: 'OK' }],
-              );
-            }
-          } catch {}
-        }
       }
 
       watchdogTimer = setInterval(tickWatchdog, 60_000);
@@ -114,18 +105,21 @@ export default function App() {
   }, [settings.tempUnit]);
 
   const handleNavigate = useCallback((s: string) => {
-    // Map any route to valid screens
-    if (s === 'scan') s = 'codes'; // SCAN CODES → diagnostic codes screen
-    setScreen(s as Screen);
+    if (s === 'scan') s = 'codes'; // legacy route name
+    setStack((prev) => pushScreen(prev, s as Screen));
   }, []);
 
-  // When returning from settings, reload to pick up any changes
+  const handleBack = useCallback(() => {
+    setStack((prev) => popScreen(prev));
+  }, []);
+
+  // When leaving settings, reload to pick up any changes
   const handleSettingsBack = useCallback(() => {
     loadSettings().then((s) => {
       setSettings(s);
       setEnabledPids(s.enabledPids);
     });
-    setScreen('dashboard');
+    setStack((prev) => popScreen(prev));
   }, []);
 
   // `next` is built outside the updater on purpose: a setState updater must be
@@ -158,10 +152,13 @@ export default function App() {
       {/* Normal app — only rendered once disclaimer is accepted */}
       {splashDone && disclaimerAccepted === true && (
         <>
+          <VehicleDataPipeline liveMode={liveMode} />
+          {screen === 'home' && (
+            <HomeScreen onNavigate={handleNavigate} severeDuty={settings.severeDuty} />
+          )}
           {screen === 'dashboard' && (
             <DashboardScreen
               onNavigate={handleNavigate}
-              useLiveGPS={liveMode}
               enabledPids={settings.enabledPids}
               units={units}
               focusPids={settings.focusPids}
@@ -170,10 +167,10 @@ export default function App() {
             />
           )}
           {screen === 'trips' && (
-            <TripsScreen onBack={() => setScreen('dashboard')} units={units} />
+            <TripsScreen onBack={handleBack} units={units} />
           )}
           {screen === 'ble' && (
-            <BLEScreen onBack={() => setScreen('dashboard')} />
+            <BLEScreen onBack={handleBack} />
           )}
           {screen === 'settings' && (
             <SettingsScreen
@@ -184,17 +181,17 @@ export default function App() {
             />
           )}
           {screen === 'alerts' && (
-            <AlertHistoryScreen onBack={() => setScreen('dashboard')} />
+            <AlertHistoryScreen onBack={handleBack} />
           )}
           {screen === 'debug' && (
-            <DebugLogScreen onBack={() => setScreen('dashboard')} />
+            <DebugLogScreen onBack={handleBack} />
           )}
           {screen === 'codes' && (
-            <CodesScreen onBack={() => setScreen('dashboard')} />
+            <CodesScreen onBack={handleBack} />
           )}
           {screen === 'maintenance' && (
             <MaintenanceScreen
-              onBack={() => setScreen('dashboard')}
+              onBack={handleBack}
               severeDuty={settings.severeDuty}
               wizardComplete={settings.maintenanceWizardComplete}
               onWizardComplete={(duty) => {
