@@ -63,22 +63,28 @@ time Home is shown:
 | any OVERDUE | `N overdue` | red text and border |
 | no overdue, any DUE SOON | `N due soon` | amber |
 | neither | `All up to date` | muted |
-| schedule unavailable (DB failed) | `Track maintenance` | muted |
+| schedule unavailable (DB failed) or empty (not yet seeded) | `Track maintenance` | muted |
+
+Items never serviced (`UNKNOWN`) and `UPCOMING` items don't count; only OVERDUE and
+DUE SOON do, the same as the old launch popup.
 
 **Icons:** `@expo/vector-icons` (bundled with Expo), replacing nothing; the app has no
 icon set today.
 
 ## Navigation
 
-- `App.tsx` adds `'home'` to `Screen` and starts on it.
-- `handleNavigate(target)` records the current screen as `returnTo` before switching.
-- Every `onBack` resolves through `backTarget(current, returnTo)`:
-  - `debug` returns to `settings` (its parent).
-  - otherwise return to `returnTo`;
-  - with nothing remembered, return to `home`.
+- `App.tsx` adds `'home'` to `Screen` and keeps a history stack that starts as
+  `['home']`. The visible screen is the top of the stack.
+- `pushScreen(stack, target)`: opening a screen pushes it. Opening `home` resets
+  the stack to `['home']`. Opening the screen already on top does nothing.
+- `popScreen(stack)`: Back pops one level, never below `['home']`.
 - Settings' back still reloads settings before leaving, as today.
-- `returnTo` holds one level. The only two-level path (Settings → Debug Log) is
-  covered by the `debug` rule; Settings then returns to Home, a known simplification.
+- So Home → Settings → Debug Log → Back → Back lands on Settings, then Home; and
+  Home → Gauges → Bluetooth → Back lands on Gauges.
+
+(The first draft used a single `returnTo` value with a special case for the Debug
+Log. It looped: opening the Debug Log overwrote `returnTo` with `settings`, so Back
+from Settings returned to Settings. The stack replaces it.)
 
 ## Gauge screen changes
 
@@ -107,7 +113,9 @@ New:
 - `mobile/src/screens/HomeScreen.tsx`
 - `mobile/src/components/HomeTile.tsx`
 - `mobile/src/utils/maintenanceSummary.ts` — pure: schedule rows → `{ text, tone }`
-- `mobile/src/utils/navigation.ts` — pure: `backTarget(current, returnTo)`
+- `mobile/src/utils/navigation.ts` — pure: `pushScreen`, `popScreen`
+- `mobile/src/components/VehicleDataPipeline.tsx` — renders nothing; runs `useGPS`
+  and `useMockData` at app level
 
 Changed:
 - `mobile/App.tsx`
@@ -122,7 +130,8 @@ Jest, alongside the existing `utils/__tests__`:
 - `maintenanceSummary`: nothing due; only due-soon; overdue with due-soon; empty
   schedule.
 - `navigation`: tile then back; gauges → Bluetooth then back; Settings → Debug Log
-  then back; nothing remembered.
+  then back twice; Home resets the stack; back at Home stays at Home; pushing the
+  current screen again is a no-op.
 
 All existing tests (116) and `tsc --noEmit` must still pass.
 
