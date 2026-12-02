@@ -52,6 +52,42 @@ describe('filterShops', () => {
     expect(filterShops(rows, '', true).map((r) => r.shop.id)).toEqual(['k']);
     expect(filterShops(rows, 'bravo', true)).toEqual([]);
   });
+
+  describe('exact region queries', () => {
+    const fleetOR = shop({ id: 'ef', name: 'Elite Fleet Automotive', region: 'OR' });
+    const fleetMA = shop({ id: 'dsp', name: 'DSP Fleet Auto Services', region: 'MA' });
+    const flShop = shop({ id: 'fl1', name: 'Gulf Coast Garage', region: 'FL' });
+    const maShop = shop({ id: 'ma2', name: 'Bay State Auto', region: 'MA', street: '9 Flint St' });
+    const brakes = shop({ id: 'br', name: 'Brake Masters', region: 'IN' });
+    const all = rankShops([fleetOR, fleetMA, flShop, maShop, brakes, K], null);
+    const ids = (q: string, kip = false) => filterShops(all, q, kip).map((r) => r.shop.id).sort();
+
+    it('"FL" and "fl" match Florida only, not "Fleet" names', () => {
+      expect(ids('FL')).toEqual(['fl1', 'k']);
+      expect(ids(' fl ')).toEqual(['fl1', 'k']);
+    });
+    it('full state names work, case-insensitive', () => {
+      expect(ids('florida')).toEqual(['fl1', 'k']);
+      expect(ids('Massachusetts')).toEqual(['dsp', 'ma2']);
+    });
+    it('"MA" returns only MA rows', () => {
+      expect(ids('MA')).toEqual(['dsp', 'ma2']);
+    });
+    it('combines with kipOnly', () => {
+      expect(ids('fl', true)).toEqual(['k']);
+      expect(ids('ma', true)).toEqual([]);
+    });
+    it('non-codes still substring-match', () => {
+      expect(ids('brake')).toEqual(['br']);
+      expect(ids('fleet')).toEqual(['dsp', 'ef']);
+    });
+    it('a code with no shops in that region falls back to text search', () => {
+      // No shop is in TN, so "tn" searches text and finds nothing here.
+      expect(ids('tn')).toEqual([]);
+      // "IN" does have a shop here, so it is the region.
+      expect(ids('in')).toEqual(['br']);
+    });
+  });
 });
 
 describe('distanceText', () => {

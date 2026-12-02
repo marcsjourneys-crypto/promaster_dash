@@ -1,6 +1,6 @@
 /** Shop Finder: ProMaster-friendly shops, Kip Approved first, then nearest first, with search. */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TextInput, FlatList, Pressable, StyleSheet, SafeAreaView,
 } from 'react-native';
@@ -9,7 +9,7 @@ import { colors, fonts } from '../config/theme';
 import { useVehicleStore } from '../store/vehicleStore';
 import { SHOPS } from '../data/shops';
 import { ShopCard } from '../components/ShopCard';
-import { rankShops, filterShops, movedEnough, type LatLon } from '../utils/shopFinder';
+import { rankShops, filterShops, movedEnough, type LatLon, type ShopRow } from '../utils/shopFinder';
 import type { Units } from '../utils/units';
 
 interface ShopFinderScreenProps {
@@ -20,23 +20,27 @@ interface ShopFinderScreenProps {
 /** ~5.5:1 on the background; the readable grey used on Home. */
 const READABLE_GREY = 'rgb(185, 178, 165)';
 
-export function ShopFinderScreen({ onBack, units }: ShopFinderScreenProps) {
-  const lat = useVehicleStore((s) => s.lat);
-  const lon = useVehicleStore((s) => s.lon);
-  const gpsOk = useVehicleStore((s) => s.gpsOk);
+/** The current fix as a sort origin, or null without one. */
+function fixOf(s: { gpsOk: boolean; lat: number | null; lon: number | null }): LatLon | null {
+  if (!s.gpsOk || s.lat == null || s.lon == null) return null;
+  return { lat: s.lat, lon: s.lon };
+}
 
-  const [origin, setOrigin] = useState<LatLon | null>(null);
+export function ShopFinderScreen({ onBack, units }: ShopFinderScreenProps) {
+  // Seeded from the current fix so the first frame is already in distance order.
+  const [origin, setOrigin] = useState<LatLon | null>(() => fixOf(useVehicleStore.getState()));
   const [query, setQuery] = useState('');
   const [kipOnly, setKipOnly] = useState(false);
 
-  // Move the sort origin only after a real move, and never clear it: a brief
-  // GPS dropout must not flip the list back to state order. The functional
-  // update keeps `origin` out of the deps, so setting it can't re-run this.
-  useEffect(() => {
-    if (!gpsOk || lat === null || lon === null) return;
-    const next = { lat, lon };
+  // Watch GPS outside render: a hook selector would re-render on every tick.
+  // The origin moves only after a real move (returning `prev` skips the
+  // render) and is never cleared, so a brief dropout can't flip the list back
+  // to state order.
+  useEffect(() => useVehicleStore.subscribe((s) => {
+    const next = fixOf(s);
+    if (!next) return;
     setOrigin((prev) => (movedEnough(prev, next) ? next : prev));
-  }, [lat, lon, gpsOk]);
+  }), []);
 
   const ranked = useMemo(() => rankShops(SHOPS, origin), [origin]);
   const shown = useMemo(() => filterShops(ranked, query, kipOnly), [ranked, query, kipOnly]);
@@ -48,6 +52,11 @@ export function ShopFinderScreen({ onBack, units }: ShopFinderScreenProps) {
 
   const trimmed = query.trim();
 
+  const renderItem = useCallback(
+    ({ item }: { item: ShopRow }) => <ShopCard row={item} units={units} />,
+    [units],
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -57,9 +66,9 @@ export function ShopFinderScreen({ onBack, units }: ShopFinderScreenProps) {
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
-          <Text style={styles.backBtnText}>← Back</Text>
+          <Text style={styles.backBtnText} maxFontSizeMultiplier={1.4}>← Back</Text>
         </Pressable>
-        <Text style={styles.title}>SHOP FINDER</Text>
+        <Text style={styles.title} maxFontSizeMultiplier={1.4}>SHOP FINDER</Text>
         <Text style={styles.count} accessibilityLabel={`${shown.length} shops shown`}>
           {shown.length}
         </Text>
@@ -79,38 +88,43 @@ export function ShopFinderScreen({ onBack, units }: ShopFinderScreenProps) {
             clearButtonMode="while-editing"
             returnKeyType="search"
             accessibilityLabel="Search shops"
+            maxFontSizeMultiplier={1.4}
           />
         </View>
         <Pressable
           onPress={() => setKipOnly((v) => !v)}
           style={({ pressed }) => [styles.chip, kipOnly && styles.chipOn, pressed && styles.pressed]}
-          accessibilityRole="button"
+          accessibilityRole="switch"
           accessibilityLabel="Kip Approved only"
-          accessibilityState={{ selected: kipOnly }}
+          accessibilityState={{ checked: kipOnly }}
         >
           <MaterialCommunityIcons
             name="check-decagram"
             size={16}
             color={kipOnly ? colors.bg : colors.amber}
           />
-          <Text style={[styles.chipText, kipOnly && styles.chipTextOn]}>KIP APPROVED ONLY</Text>
+          <Text style={[styles.chipText, kipOnly && styles.chipTextOn]} maxFontSizeMultiplier={1.4}>
+            KIP APPROVED ONLY
+          </Text>
         </Pressable>
         {origin === null && (
-          <Text style={styles.locNote}>Turn on location to sort by distance</Text>
+          <Text style={styles.locNote} maxFontSizeMultiplier={1.4}>
+            No GPS fix yet — sorted by state
+          </Text>
         )}
       </View>
 
       <FlatList
         data={shown}
         keyExtractor={(r) => r.shop.id}
-        renderItem={({ item }) => <ShopCard row={item} units={units} />}
+        renderItem={renderItem}
         ItemSeparatorComponent={Separator}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>
+            <Text style={styles.emptyText} maxFontSizeMultiplier={1.4}>
               {trimmed ? `No shops match "${trimmed}"` : 'No shops match'}
             </Text>
             <Pressable
@@ -119,7 +133,7 @@ export function ShopFinderScreen({ onBack, units }: ShopFinderScreenProps) {
               accessibilityRole="button"
               accessibilityLabel="Clear search and filter"
             >
-              <Text style={styles.clearBtnText}>CLEAR</Text>
+              <Text style={styles.clearBtnText} maxFontSizeMultiplier={1.4}>CLEAR</Text>
             </Pressable>
           </View>
         }

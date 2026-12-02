@@ -17,10 +17,11 @@ describe('SHOPS data', () => {
       expect(s.street.trim()).not.toBe('');
       expect(s.city.trim()).not.toBe('');
       expect(s.region).toMatch(/^[A-Z]{2}$/);
-      expect(s.lat).toBeGreaterThan(24);
-      expect(s.lat).toBeLessThan(50);
-      expect(s.lon).toBeGreaterThan(-125);
-      expect(s.lon).toBeLessThan(-66);
+      // Loose enough for future Alaska, Hawaii and Canadian shops.
+      expect(s.lat).toBeGreaterThan(18);
+      expect(s.lat).toBeLessThan(62);
+      expect(s.lon).toBeGreaterThan(-170);
+      expect(s.lon).toBeLessThan(-52);
     }
   });
 

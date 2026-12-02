@@ -16,9 +16,12 @@ interface ShopCardProps {
   units: Units;
 }
 
-/** No canOpenURL (that would need Info.plist query schemes); a failed open just says so. */
-function open(url: string) {
-  Linking.openURL(url).catch(() => Alert.alert("Can't open", 'This phone could not open that link.'));
+/**
+ * No canOpenURL (that would need Info.plist query schemes). A failed open shows
+ * what it was trying to reach, so the driver can dial or look it up by hand.
+ */
+function open(url: string, failMessage: string) {
+  Linking.openURL(url).catch(() => Alert.alert("Can't open", failMessage));
 }
 
 function ActionButton({ icon, label, a11yLabel, onPress }: {
@@ -35,16 +38,12 @@ function ActionButton({ icon, label, a11yLabel, onPress }: {
       accessibilityLabel={a11yLabel}
     >
       <MaterialCommunityIcons name={icon} size={18} color={colors.textPrimary} />
-      <Text style={styles.btnText} maxFontSizeMultiplier={1.4} numberOfLines={1}
-        adjustsFontSizeToFit minimumFontScale={0.8}
-      >
-        {label}
-      </Text>
+      <Text style={styles.btnText} maxFontSizeMultiplier={1.4} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
 
-export function ShopCard({ row, units }: ShopCardProps) {
+export const ShopCard = React.memo(function ShopCard({ row, units }: ShopCardProps) {
   const { shop, miles } = row;
   const dist = distanceText(miles, units);
   const cityLine = `${shop.city}, ${shop.region} ${shop.postal}`.trim();
@@ -64,8 +63,8 @@ export function ShopCard({ row, units }: ShopCardProps) {
       <View style={styles.addrRow}>
         <MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.textSecondary} />
         <View style={styles.addrText}>
-          <Text style={styles.addr}>{shop.street}</Text>
-          <Text style={styles.addr}>{cityLine}</Text>
+          <Text style={styles.addr} maxFontSizeMultiplier={1.4}>{shop.street}</Text>
+          <Text style={styles.addr} maxFontSizeMultiplier={1.4}>{cityLine}</Text>
         </View>
         {!!dist && <Text style={styles.dist} maxFontSizeMultiplier={1.4}>{dist}</Text>}
       </View>
@@ -73,7 +72,7 @@ export function ShopCard({ row, units }: ShopCardProps) {
       {!!shop.note && (
         <View style={styles.noteRow}>
           <MaterialCommunityIcons name="information-outline" size={14} color={colors.textMuted} />
-          <Text style={styles.note}>{shop.note}</Text>
+          <Text style={styles.note} maxFontSizeMultiplier={1.4}>{shop.note}</Text>
         </View>
       )}
 
@@ -83,27 +82,27 @@ export function ShopCard({ row, units }: ShopCardProps) {
             icon="phone"
             label="CALL"
             a11yLabel={`Call ${shop.name}, ${shop.phone}`}
-            onPress={() => open(phoneUrl(shop.phone!))}
+            onPress={() => open(phoneUrl(shop.phone!), `Couldn't open the dialler. Number: ${shop.phone}.`)}
           />
         )}
         <ActionButton
           icon="directions"
           label="DIRECTIONS"
           a11yLabel={`Directions to ${shop.name}`}
-          onPress={() => open(directionsUrl(shop))}
+          onPress={() => open(directionsUrl(shop), `Couldn't open Maps. Address: ${shop.street}, ${cityLine}.`)}
         />
         {!!shop.email && (
           <ActionButton
             icon="email-outline"
             label="EMAIL"
             a11yLabel={`Email ${shop.name}`}
-            onPress={() => open(emailUrl(shop.email!))}
+            onPress={() => open(emailUrl(shop.email!), `Couldn't open Mail. Email: ${shop.email}.`)}
           />
         )}
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -133,9 +132,14 @@ const styles = StyleSheet.create({
   dist: { color: colors.textPrimary, fontSize: fonts.sizeSm, fontWeight: '800', textAlign: 'right' },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   note: { flex: 1, color: colors.textMuted, fontSize: fonts.sizeXs, fontStyle: 'italic' },
-  btnRow: { flexDirection: 'row', gap: 8 },
+  // Wraps rather than squeezing labels when Call, Directions and Email all show.
+  btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   btn: {
-    flex: 1,
+    // Content-sized basis: a row wraps when the labels don't fit, and never
+    // squeezes a label. Grow fills the line.
+    flexGrow: 1,
+    flexBasis: 'auto',
+    minWidth: 100,
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
