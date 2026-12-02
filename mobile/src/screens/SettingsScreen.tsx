@@ -118,10 +118,30 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
         {activeTab === 'gauges' && (
           <>
-            <Text style={styles.sectionHeader}>GAUGE LAYOUT</Text>
+            <Text style={styles.sectionHeader}>GAUGE STYLE</Text>
+            <View style={styles.unitRow}>
+              <Text style={styles.switchLabel}>Gauges</Text>
+              <View style={styles.unitToggle}>
+                {(['bar', 'dial'] as const).map((s) => (
+                  <Pressable
+                    key={s}
+                    style={[styles.unitBtn, settings.gaugeStyle === s && styles.unitBtnActive]}
+                    onPress={() => update('gaugeStyle', s)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: settings.gaugeStyle === s }}
+                  >
+                    <Text style={[styles.unitBtnText, settings.gaugeStyle === s && styles.unitBtnTextActive]}>
+                      {s.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>GAUGE LAYOUT</Text>
             <Text style={styles.infoText}>
-              Choose the layout and what each slot shows from the gauge screen: tap
-              the pencil (top right) while stopped. Readings the alerts need are
+              Choose the layout, bar or dial, and what each slot shows from the
+              gauge screen: tap the pencil (top right) while stopped. Readings the alerts need are
               always read from the van, whether or not they are on screen.
             </Text>
             <Pressable
