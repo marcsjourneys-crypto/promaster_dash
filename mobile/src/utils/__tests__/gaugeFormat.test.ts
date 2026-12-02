@@ -1,5 +1,5 @@
 import { formatGaugeValue, gaugeCardProps } from '../gaugeFormat';
-import { displayGaugeValues, barScale } from '../gaugeFormat';
+import { displayGaugeValues, barScale, gaugeStatusLabel } from '../gaugeFormat';
 import { getPidDef } from '../../config/pidRegistry';
 import { makeUnits } from '../units';
 
@@ -181,7 +181,6 @@ describe('barScale', () => {
   });
 });
 
-import { gaugeStatusLabel } from '../gaugeFormat';
 
 describe('gaugeStatusLabel', () => {
   it('temp: caution at warn, danger at crit', () => {
@@ -206,6 +205,21 @@ describe('gaugeStatusLabel', () => {
     expect(gaugeStatusLabel('fuel_trim', 5, 10, null)).toBe('');
     expect(gaugeStatusLabel('fuel_trim', 12, 10, null)).toBe('LEAN');
     expect(gaugeStatusLabel('fuel_trim', -12, 10, null)).toBe('RICH');
+  });
+
+  it('exact edges match the dial zones', () => {
+    expect(gaugeStatusLabel('temp', 245, 220, 245)).toBe('DANGER');
+    expect(gaugeStatusLabel('volt', 12.2, 12.2, 15)).toBe('OK');
+    expect(gaugeStatusLabel('volt', 15, 12.2, 15)).toBe('OK');
+    expect(gaugeStatusLabel('pressure_low', 25, 25, 7)).toBe('CAUTION');
+    expect(gaugeStatusLabel('pressure_low', 7, 25, 7)).toBe('DANGER');
+    expect(gaugeStatusLabel('fuel_trim', 10, 10, null)).toBe('');
+    expect(gaugeStatusLabel('fuel_trim', -10, 10, null)).toBe('');
+  });
+
+  it('nothing for a garbage reading', () => {
+    expect(gaugeStatusLabel('volt', NaN, 12.2, 15)).toBe('');
+    expect(gaugeStatusLabel('temp', Infinity, 220, 245)).toBe('');
   });
 
   it('nothing for no reading, info or percent', () => {

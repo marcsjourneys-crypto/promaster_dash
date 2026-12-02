@@ -48,7 +48,8 @@ describe('polar', () => {
 
 describe('arcPath', () => {
   it('draws the full sweep as a large arc', () => {
-    expect(arcPath(50, 50, 40, -120, 120)).toMatch(/^M [\d.-]+ [\d.-]+ A 40\.00 40\.00 0 1 1 [\d.-]+ [\d.-]+$/);
+    // lower-left to lower-right, clockwise over the top
+    expect(arcPath(50, 50, 40, -120, 120)).toBe('M 15.36 70.00 A 40.00 40.00 0 1 1 84.64 70.00');
   });
 
   it('a short arc is not a large arc', () => {
@@ -93,6 +94,30 @@ describe('dialZones', () => {
   it('plain arc for info or no limits', () => {
     expect(dialZones('info', 0, 7000, null, null)).toEqual([]);
     expect(dialZones('percent', 0, 100, null, null)).toEqual([]);
+    // percent stays plain even with limits, matching the bar and the label
+    expect(dialZones('percent', 0, 100, 80, 90)).toEqual([]);
+  });
+
+  it('a missing crit stretches the warn band to the end', () => {
+    expect(dialZones('temp', 140, 280, 220, null)).toEqual([
+      { from: 220, to: 280, level: 'warn' },
+    ]);
+    expect(dialZones('pressure_low', 0, 100, 25, null)).toEqual([
+      { from: 0, to: 25, level: 'warn' },
+    ]);
+  });
+
+  it('fuel_trim with a crit: amber then red at both ends', () => {
+    expect(dialZones('fuel_trim', -25, 25, 10, 20)).toEqual([
+      { from: -25, to: -20, level: 'crit' },
+      { from: -20, to: -10, level: 'warn' },
+      { from: 10, to: 20, level: 'warn' },
+      { from: 20, to: 25, level: 'crit' },
+    ]);
+  });
+
+  it('a zero-width range has no bands', () => {
+    expect(dialZones('temp', 100, 100, 50, 80)).toEqual([]);
   });
 
   it('clips limits to the range and drops empty zones', () => {

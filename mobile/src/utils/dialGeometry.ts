@@ -1,7 +1,9 @@
 /**
  * Dial maths. Angles are degrees clockwise from 12 o'clock; the dial sweeps
- * 240 degrees, open at the bottom. Zones come from the same warn/crit limits
- * the alerts use, so the dial and the alerts agree.
+ * 240 degrees, open at the bottom. Zones come from the gauge's registry
+ * warn/crit limits, the same ones the bar and gaugeStatusLabel use. (The
+ * alerts in vehicleStore use their own hard-coded limits, which differ for
+ * some gauges; see the vault's Next Steps.)
  */
 
 import type { GaugeMode } from '../config/pidRegistry';
@@ -18,20 +20,21 @@ export function valueToAngle(value: number | null, min: number, max: number): nu
   return DIAL_START + t * DIAL_SWEEP;
 }
 
+/** Point on a circle at an angle (degrees clockwise from 12 o'clock). */
 export function polar(cx: number, cy: number, r: number, angle: number): { x: number; y: number } {
   const rad = (angle * Math.PI) / 180;
   return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
 }
 
-const n = (v: number) => v.toFixed(2);
+const fmt = (v: number) => v.toFixed(2);
 
-/** SVG path for a clockwise arc from one angle to another. '' if empty. */
+/** SVG path for a clockwise arc from one angle to another. '' if empty or no radius. */
 export function arcPath(cx: number, cy: number, r: number, from: number, to: number): string {
-  if (!(to > from)) return '';
+  if (!(to > from) || !(r > 0)) return '';
   const a = polar(cx, cy, r, from);
   const b = polar(cx, cy, r, to);
   const large = to - from > 180 ? 1 : 0;
-  return `M ${n(a.x)} ${n(a.y)} A ${n(r)} ${n(r)} 0 ${large} 1 ${n(b.x)} ${n(b.y)}`;
+  return `M ${fmt(a.x)} ${fmt(a.y)} A ${fmt(r)} ${fmt(r)} 0 ${large} 1 ${fmt(b.x)} ${fmt(b.y)}`;
 }
 
 export type ZoneLevel = 'warn' | 'crit';
@@ -47,7 +50,8 @@ export interface DialZone {
  * Warning bands for a gauge kind. Mirrors how SegmentBar and gaugeStatusLabel
  * read the limits: voltage has a LOW warn and a HIGH crit; oil pressure is
  * bad when low; fuel trim is centre-zero and, having no crit and no alert,
- * only ever goes amber.
+ * only ever goes amber. Percent and info gauges get no bands, as on the bar
+ * (no percent gauge has limits, and the label shows none for them).
  */
 export function dialZones(
   mode: GaugeMode,
@@ -65,7 +69,6 @@ export function dialZones(
 
   switch (mode) {
     case 'temp':
-    case 'percent':
       if (warn !== null) add(warn, crit ?? max, 'warn');
       if (crit !== null) add(crit, max, 'crit');
       break;
@@ -88,7 +91,7 @@ export function dialZones(
       break;
     }
     default:
-      break; // info: plain arc
+      break; // info, percent: plain arc
   }
   return zones;
 }

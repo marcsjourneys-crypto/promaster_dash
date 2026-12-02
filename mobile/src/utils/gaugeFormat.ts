@@ -52,7 +52,7 @@ export function gaugeStatusLabel(
   warn: number | null,
   crit: number | null,
 ): string {
-  if (value === null) return '';
+  if (value === null || !Number.isFinite(value)) return ''; // as valueToAngle: no needle, no word
   switch (mode) {
     case 'temp':
       if (crit !== null && value >= crit) return 'DANGER';
