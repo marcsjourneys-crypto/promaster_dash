@@ -32,4 +32,12 @@ describe('migrateStoredSettings', () => {
   it('new installs get the designed default', () => {
     expect(DEFAULT_SETTINGS.gaugeSetup).toEqual(DEFAULT_GAUGE_SETUP);
   });
+
+  it('gauge style defaults to bar, keeps dial, and repairs garbage', () => {
+    expect(DEFAULT_SETTINGS.gaugeStyle).toBe('bar');
+    expect(migrateStoredSettings({}).gaugeStyle).toBe('bar');
+    expect(migrateStoredSettings({ gaugeStyle: 'dial' }).gaugeStyle).toBe('dial');
+    expect(migrateStoredSettings({ gaugeStyle: 'sparkle' }).gaugeStyle).toBe('bar');
+    expect(migrateStoredSettings({ gaugeStyle: 7 }).gaugeStyle).toBe('bar');
+  });
 });

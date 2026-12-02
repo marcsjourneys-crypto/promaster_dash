@@ -49,6 +49,14 @@ export interface GaugeSetup {
   pages: GaugePage[];
 }
 
+/** Bar or dial, for the whole gauge screen. Per-gauge style is deferred. */
+export type GaugeStyle = 'bar' | 'dial';
+export const DEFAULT_GAUGE_STYLE: GaugeStyle = 'bar';
+
+export function normalizeGaugeStyle(raw: unknown): GaugeStyle {
+  return raw === 'dial' ? 'dial' : 'bar';
+}
+
 export const DEFAULT_GAUGE_SETUP: GaugeSetup = {
   pages: [{
     layout: '6',

@@ -2,7 +2,15 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDefaultEnabledPids } from './pidRegistry';
-import { DEFAULT_GAUGE_SETUP, normalizeSetup, setupFromEnabledPids, type GaugeSetup } from './gaugeLayout';
+import {
+  DEFAULT_GAUGE_SETUP,
+  DEFAULT_GAUGE_STYLE,
+  normalizeGaugeStyle,
+  normalizeSetup,
+  setupFromEnabledPids,
+  type GaugeSetup,
+  type GaugeStyle,
+} from './gaugeLayout';
 
 const STORAGE_KEY = 'promaster_dash_settings';
 
@@ -52,6 +60,9 @@ export interface Settings {
   // Gauge screen: layout and gauge per slot (see config/gaugeLayout.ts)
   gaugeSetup: GaugeSetup;
 
+  // Gauge screen: bar or dial for every gauge
+  gaugeStyle: GaugeStyle;
+
   // Maintenance
   severeDuty: boolean;
   maintenanceWizardComplete: boolean;
@@ -82,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speedUnit: 'mph',
   dataRetentionDays: 365,
   gaugeSetup: DEFAULT_GAUGE_SETUP,
+  gaugeStyle: DEFAULT_GAUGE_STYLE,
   severeDuty: false,
   maintenanceWizardComplete: false,
   transMode: 'auto',
@@ -107,11 +119,16 @@ export async function loadSettings(): Promise<Settings> {
  * enabledPids predates that field, when the registry defaults applied.
  */
 export function migrateStoredSettings(stored: Record<string, unknown>): Settings {
-  const { enabledPids, focusPids: _f, focusActive: _a, gaugeSetup, ...rest } = stored;
+  const { enabledPids, focusPids: _f, focusActive: _a, gaugeSetup, gaugeStyle, ...rest } = stored;
   const setup = gaugeSetup !== undefined
     ? normalizeSetup(gaugeSetup)
     : setupFromEnabledPids(enabledPids ?? getDefaultEnabledPids());
-  return { ...DEFAULT_SETTINGS, ...(rest as Partial<Settings>), gaugeSetup: setup };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(rest as Partial<Settings>),
+    gaugeSetup: setup,
+    gaugeStyle: normalizeGaugeStyle(gaugeStyle),
+  };
 }
 
 /** Save settings to AsyncStorage. */
