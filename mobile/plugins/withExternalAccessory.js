@@ -21,7 +21,7 @@ function withExternalAccessory(config, { protocols = [] } = {}) {
     // Ensure Bluetooth usage description is set
     if (!mod.modResults.NSBluetoothAlwaysUsageDescription) {
       mod.modResults.NSBluetoothAlwaysUsageDescription =
-        'ProMaster Dash connects to your VLinker OBD2 adapter via Bluetooth to read vehicle data.';
+        'ProMasters Only connects to your VLinker OBD2 adapter via Bluetooth to read vehicle data.';
     }
 
     return mod;

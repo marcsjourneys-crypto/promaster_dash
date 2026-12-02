@@ -17,11 +17,11 @@ export const PRIVACY_POLICY_URL = 'https://promasterdash.com/privacy';
 // Paste final legal copy here before App Store submission.
 // This is the full body shown on the first-launch gate screen.
 
-export const DISCLAIMER_TEXT = `END USER LICENSE AGREEMENT — ProMaster Dash
+export const DISCLAIMER_TEXT = `END USER LICENSE AGREEMENT — ProMasters Only
 
 Effective date: June 23, 2026
 
-This End User License Agreement ("Agreement") is a legal agreement between you ("you" or "User") and Marc Emmons ("Developer," "we," "us," or "our") governing your use of the ProMaster Dash mobile application and any related documentation and updates (the "App").
+This End User License Agreement ("Agreement") is a legal agreement between you ("you" or "User") and Marc Emmons ("Developer," "we," "us," or "our") governing your use of the ProMasters Only mobile application and any related documentation and updates (the "App").
 
 This Agreement is between you and Marc Emmons only, and not with Apple Inc. ("Apple"). Marc Emmons, not Apple, is solely responsible for the App and its content. By downloading, installing, or using the App, you agree to be bound by this Agreement. If you do not agree, do not download, install, or use the App.
 

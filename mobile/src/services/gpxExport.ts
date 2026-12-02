@@ -28,7 +28,7 @@ export function generateGPX(
   const name = tripName ?? formatTripName(breadcrumbs[0].ts);
 
   let gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="ProMaster Dash"
+<gpx version="1.1" creator="ProMasters Only"
   xmlns="${GPX_NS}"
   xmlns:pmad="${PMAD_NS}">
   <metadata>

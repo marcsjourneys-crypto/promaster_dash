@@ -27,7 +27,7 @@ export function DisclaimerScreen({ onAccept }: Props) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.appName}>ProMaster Dash</Text>
+        <Text style={styles.appName}>ProMasters Only</Text>
         <Text style={styles.subtitle}>Legal Disclaimer</Text>
       </View>
 
@@ -50,7 +50,7 @@ export function DisclaimerScreen({ onAccept }: Props) {
       <View style={styles.footer}>
         {declined && (
           <Text style={styles.declineMsg}>
-            You must accept to use ProMaster Dash.
+            You must accept to use ProMasters Only.
           </Text>
         )}
 

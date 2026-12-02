@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ProMaster Dash",
+    "name": "ProMasters Only",
     "slug": "promaster-dash",
     "version": "2.5.0",
     "orientation": "portrait",
@@ -16,9 +16,9 @@
       "buildNumber": "4",
       "bundleIdentifier": "com.promasterdash.app",
       "infoPlist": {
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "ProMaster Dash uses your location to track trips and display speed, heading, and elevation.",
-        "NSLocationWhenInUseUsageDescription": "ProMaster Dash uses your location to display speed, heading, and elevation.",
-        "NSBluetoothAlwaysUsageDescription": "ProMaster Dash connects to your VLinker OBD2 adapter via Bluetooth to read vehicle data.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "ProMasters Only uses your location to track trips and display speed, heading, and elevation.",
+        "NSLocationWhenInUseUsageDescription": "ProMasters Only uses your location to display speed, heading, and elevation.",
+        "NSBluetoothAlwaysUsageDescription": "ProMasters Only connects to your VLinker OBD2 adapter via Bluetooth to read vehicle data.",
         "UIBackgroundModes": [
           "location",
           "bluetooth-central"
@@ -57,7 +57,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "ProMaster Dash uses your location to track trips and display speed, heading, and elevation.",
+          "locationAlwaysAndWhenInUsePermission": "ProMasters Only uses your location to track trips and display speed, heading, and elevation.",
           "isIosBackgroundLocationEnabled": true
         }
       ],

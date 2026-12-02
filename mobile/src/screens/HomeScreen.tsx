@@ -47,7 +47,7 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>PROMASTER DASH</Text>
+        <Text style={styles.title}>PROMASTERS ONLY</Text>
         {!!version && <Text style={styles.version}>Version {version}</Text>}
       </View>
 

@@ -68,7 +68,7 @@ export function AppSplash({ onReady, dbReady }: Props) {
           resizeMode="contain"
         />
         <Animated.Text style={[styles.tagline, { opacity: tagOpacity }]}>
-          PROMASTER DASH
+          PROMASTERS ONLY
         </Animated.Text>
       </SafeAreaView>
     </Animated.View>
