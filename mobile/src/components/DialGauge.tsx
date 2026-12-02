@@ -17,9 +17,19 @@ interface DialGaugeProps extends GaugeCardValues {
   height: number;
 }
 
-/** Card frame padding (matches GaugeCard) plus breathing room round the circle. */
+/**
+ * Card frame padding (matches GaugeCard) plus breathing room round the circle.
+ * The dial sizes from the slot's outer size, so INSET must stay larger than
+ * the 2 pt dashed edit-mode border in GaugeLayout or the arc gets clipped.
+ */
 const FRAME = 5;
 const INSET = 6;
+
+/**
+ * Text sizes already follow the slot, so iOS Dynamic Type is capped: at the
+ * accessibility sizes it would push the centre text into the title.
+ */
+const MAX_FONT_SCALE = 1.2;
 
 export function DialGauge({
   title, value, unit, rawValue, min, max, mode, warn, crit, width, height,
@@ -34,12 +44,18 @@ export function DialGauge({
   const status = gaugeStatusLabel(mode, rawValue, warn, crit);
   const at = (v: number) => valueToAngle(v, min, max) ?? DIAL_START;
 
-  const tip = angle === null ? null : polar(c, c, r + sw / 2, angle);
+  // The round cap adds half the needle width beyond the tip, so pull the tip
+  // in by that much: the needle ends flush with the arc's outer edge.
+  const needleW = Math.max(2, sw * 0.45);
+  const tip = angle === null ? null : polar(c, c, r + sw / 2 - needleW / 2, angle);
   const tail = angle === null ? null : polar(c, c, r * 0.68, angle);
 
+  // One VoiceOver item per dial ("Coolant 210 °F caution"), not four.
+  const a11yLabel = [title, value, unit, status.toLowerCase()].filter(Boolean).join(' ');
+
   return (
-    <View style={styles.card}>
-      <View style={styles.inner}>
+    <View style={styles.card} accessible accessibilityLabel={a11yLabel}>
+      <View style={styles.inner} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {d > 0 && (
           <View style={{ width: d, height: d }}>
             <Svg width={d} height={d}>
@@ -62,7 +78,7 @@ export function DialGauge({
                 <Line
                   x1={tail.x} y1={tail.y} x2={tip.x} y2={tip.y}
                   stroke={colors.textPrimary}
-                  strokeWidth={Math.max(2, sw * 0.45)}
+                  strokeWidth={needleW}
                   strokeLinecap="round"
                 />
               )}
@@ -75,14 +91,27 @@ export function DialGauge({
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.5}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
               >
                 {value}
               </Text>
-              <Text style={[styles.unit, { fontSize: d * 0.08 }]} numberOfLines={1}>
+              <Text
+                style={[styles.unit, { fontSize: d * 0.08 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+              >
                 {unit}
               </Text>
               {status !== '' && (
-                <Text style={[styles.status, { fontSize: d * 0.065 }]} numberOfLines={1}>
+                <Text
+                  style={[styles.status, { fontSize: d * 0.065 }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                >
                   {status}
                 </Text>
               )}
@@ -94,6 +123,7 @@ export function DialGauge({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
               pointerEvents="none"
             >
               {title}

@@ -128,6 +128,7 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
                     style={[styles.unitBtn, settings.gaugeStyle === s && styles.unitBtnActive]}
                     onPress={() => update('gaugeStyle', s)}
                     accessibilityRole="button"
+                    accessibilityLabel={s === 'bar' ? 'Bar gauges' : 'Dial gauges'}
                     accessibilityState={{ selected: settings.gaugeStyle === s }}
                   >
                     <Text style={[styles.unitBtnText, settings.gaugeStyle === s && styles.unitBtnTextActive]}>

@@ -43,7 +43,7 @@ export function EditStrip({ layout, onChangeLayout, gaugeStyle, onChangeStyle, o
               accessibilityLabel={s === 'bar' ? 'Bar gauges' : 'Dial gauges'}
               accessibilityState={{ selected: gaugeStyle === s }}
             >
-              <Text style={[styles.btnText, gaugeStyle === s && styles.btnDoneText]}>
+              <Text style={[styles.btnText, gaugeStyle === s && styles.styleBtnOnText]}>
                 {s.toUpperCase()}
               </Text>
             </Pressable>
@@ -120,4 +120,5 @@ const styles = StyleSheet.create({
   },
   styleBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   styleBtnOn: { backgroundColor: 'rgba(160, 120, 40, 0.90)' },
+  styleBtnOnText: { color: '#fff' },
 });
