@@ -1,13 +1,14 @@
 /**
  * Draws one gauge page: rows of slots that fill the available height, no
- * scrolling. Each slot measures itself so the bar can size to fit.
+ * scrolling. Each slot measures itself so the gauge (bar or dial) can size to fit.
  */
 
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { GaugeCard } from './GaugeCard';
+import { DialGauge } from './DialGauge';
 import { colors, fonts } from '../config/theme';
-import { LAYOUTS, type GaugePage } from '../config/gaugeLayout';
+import { LAYOUTS, type GaugePage, type GaugeStyle } from '../config/gaugeLayout';
 import { gaugeLabel, type GaugeId } from '../config/displayGauges';
 import { barScale, displayGaugeValues, type GaugeReadings } from '../utils/gaugeFormat';
 import type { Mode01Discovery } from '../config/pidRegistry';
@@ -18,12 +19,14 @@ interface GaugeLayoutProps {
   readings: GaugeReadings;
   units: Units;
   discovery: Mode01Discovery;
+  /** Bar or dial for every slot. */
+  gaugeStyle: GaugeStyle;
   /** Edit mode: slots are outlined and tappable. */
   editing?: boolean;
   onSlotPress?: (index: number) => void;
 }
 
-export function GaugeLayout({ page, readings, units, discovery, editing, onSlotPress }: GaugeLayoutProps) {
+export function GaugeLayout({ page, readings, units, discovery, gaugeStyle, editing, onSlotPress }: GaugeLayoutProps) {
   let index = 0;
   return (
     <View style={styles.page}>
@@ -40,6 +43,7 @@ export function GaugeLayout({ page, readings, units, discovery, editing, onSlotP
                 readings={readings}
                 units={units}
                 discovery={discovery}
+                gaugeStyle={gaugeStyle}
                 editing={!!editing}
                 onPress={onSlotPress ? () => onSlotPress(i) : undefined}
               />
@@ -56,11 +60,12 @@ interface SlotProps {
   readings: GaugeReadings;
   units: Units;
   discovery: Mode01Discovery;
+  gaugeStyle: GaugeStyle;
   editing: boolean;
   onPress?: () => void;
 }
 
-function Slot({ id, readings, units, discovery, editing, onPress }: SlotProps) {
+function Slot({ id, readings, units, discovery, gaugeStyle, editing, onPress }: SlotProps) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) =>
     setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -69,7 +74,9 @@ function Slot({ id, readings, units, discovery, editing, onPress }: SlotProps) {
     ? <View style={styles.empty}><Text style={styles.emptyText}>{editing ? '+ ADD' : ''}</Text></View>
     : (() => {
         const { unsupported: _u, ...card } = displayGaugeValues(id, readings, units, discovery);
-        return <GaugeCard {...card} scale={barScale(size.w, size.h)} />;
+        return gaugeStyle === 'dial'
+          ? <DialGauge {...card} width={size.w} height={size.h} />
+          : <GaugeCard {...card} scale={barScale(size.w, size.h)} />;
       })();
 
   return (

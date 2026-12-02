@@ -21,7 +21,7 @@ import { useVehicleStore } from './src/store/vehicleStore';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { VehicleDataPipeline } from './src/components/VehicleDataPipeline';
 import { pushScreen, popScreen, type Screen } from './src/utils/navigation';
-import { pollPidIds, type GaugeSetup } from './src/config/gaugeLayout';
+import { pollPidIds, type GaugeSetup, type GaugeStyle } from './src/config/gaugeLayout';
 
 export default function App() {
   // History stack; the visible screen is the top. Home is always the root.
@@ -121,8 +121,8 @@ export default function App() {
   // Saved from the gauge screen's edit mode. `next` is built outside the
   // updater: a setState updater must be pure, and StrictMode calls it twice.
   // The poll list follows the setup so newly placed gauges get data.
-  const handleSaveGaugeSetup = useCallback((gaugeSetup: GaugeSetup) => {
-    const next = { ...settings, gaugeSetup };
+  const handleSaveGaugeSetup = useCallback((gaugeSetup: GaugeSetup, gaugeStyle: GaugeStyle) => {
+    const next = { ...settings, gaugeSetup, gaugeStyle };
     setSettings(next);
     setEnabledPids(pollPidIds(gaugeSetup));
     saveSettings(next).catch(() => {});
@@ -155,6 +155,7 @@ export default function App() {
               onNavigate={handleNavigate}
               units={units}
               gaugeSetup={settings.gaugeSetup}
+              gaugeStyle={settings.gaugeStyle}
               onSaveGaugeSetup={handleSaveGaugeSetup}
             />
           )}

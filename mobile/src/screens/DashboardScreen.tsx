@@ -14,7 +14,7 @@ import type { GaugeReadings } from '../utils/gaugeFormat';
 import { GaugeLayout } from '../components/GaugeLayout';
 import { EditStrip } from '../components/EditStrip';
 import { GaugePicker } from '../components/GaugePicker';
-import { changeLayout, setSlot, type GaugeSetup } from '../config/gaugeLayout';
+import { changeLayout, setSlot, type GaugeSetup, type GaugeStyle } from '../config/gaugeLayout';
 import type { Screen } from '../utils/navigation';
 
 function cardinal(deg: number): string {
@@ -36,13 +36,18 @@ interface DashboardScreenProps {
   onNavigate?: (screen: Screen) => void;
   units?: Units;
   gaugeSetup: GaugeSetup;
-  onSaveGaugeSetup: (s: GaugeSetup) => void;
+  gaugeStyle: GaugeStyle;
+  onSaveGaugeSetup: (setup: GaugeSetup, style: GaugeStyle) => void;
 }
+
+/** The edit-mode draft: layout and style together, so Cancel reverts both. */
+type Draft = { setup: GaugeSetup; style: GaugeStyle };
 
 export function DashboardScreen({
   onNavigate,
   units = IMPERIAL_UNITS,
   gaugeSetup,
+  gaugeStyle,
   onSaveGaugeSetup,
 }: DashboardScreenProps) {
   useKeepAwake();
@@ -64,7 +69,7 @@ export function DashboardScreen({
   // take whichever is higher.
   const EDIT_MAX_MPH = 5;
   const moving = Math.max(speedMph ?? 0, obdSpeedMph ?? 0) > EDIT_MAX_MPH;
-  const [draft, setDraft] = React.useState<GaugeSetup | null>(null);
+  const [draft, setDraft] = React.useState<Draft | null>(null);
   const [pickerSlot, setPickerSlot] = React.useState<number | null>(null);
   const editing = draft !== null;
 
@@ -81,7 +86,8 @@ export function DashboardScreen({
     if (!editing) onNavigate?.(screen);
   };
 
-  const shownSetup = draft ?? gaugeSetup;
+  const shownSetup = draft?.setup ?? gaugeSetup;
+  const shownStyle = draft?.style ?? gaugeStyle;
   const page = shownSetup.pages[0];
   const discovery = { supported: supportedMode01Pids, done: mode01DiscoveryDone };
 
@@ -124,7 +130,7 @@ export function DashboardScreen({
         */}
         <Pressable
           style={[styles.editBtn, moving && styles.editBtnDisabled]}
-          onPress={() => setDraft(gaugeSetup)}
+          onPress={() => setDraft({ setup: gaugeSetup, style: gaugeStyle })}
           disabled={moving || editing}
           accessibilityRole="button"
           accessibilityLabel={moving ? 'Edit gauges (stop the van first)' : 'Edit gauges'}
@@ -166,9 +172,11 @@ export function DashboardScreen({
       {editing && (
         <EditStrip
           layout={page.layout}
-          onChangeLayout={(l) => setDraft((d) => (d ? changeLayout(d, l) : d))}
+          gaugeStyle={shownStyle}
+          onChangeLayout={(l) => setDraft((d) => (d ? { ...d, setup: changeLayout(d.setup, l) } : d))}
+          onChangeStyle={(s) => setDraft((d) => (d ? { ...d, style: s } : d))}
           onCancel={() => setDraft(null)}
-          onDone={() => { if (draft) onSaveGaugeSetup(draft); setDraft(null); }}
+          onDone={() => { if (draft) onSaveGaugeSetup(draft.setup, draft.style); setDraft(null); }}
         />
       )}
 
@@ -178,6 +186,7 @@ export function DashboardScreen({
           readings={store as unknown as GaugeReadings}
           units={units}
           discovery={discovery}
+          gaugeStyle={shownStyle}
           editing={editing}
           onSlotPress={editing ? setPickerSlot : undefined}
         />
@@ -191,7 +200,7 @@ export function DashboardScreen({
         units={units}
         discovery={discovery}
         onPick={(id) => {
-          setDraft((d) => (d && pickerSlot !== null ? setSlot(d, pickerSlot, id) : d));
+          setDraft((d) => (d && pickerSlot !== null ? { ...d, setup: setSlot(d.setup, pickerSlot, id) } : d));
           setPickerSlot(null);
         }}
         onClose={() => setPickerSlot(null)}
