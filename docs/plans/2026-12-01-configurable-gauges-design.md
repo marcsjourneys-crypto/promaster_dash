@@ -1,6 +1,6 @@
 # Configurable gauge screen — design
 
-**Status:** approved 2026-12-01, not yet implemented.
+**Status:** phase 1 done and passed on the phone (2026-12-01). Phase 2 (dials) implemented 2026-12-01, awaiting the phone test.
 **Branch:** `redesign` (worktree `C:\GitHub\promaster_dash-redesign`).
 **Builds on:** `2026-12-01-home-screen-design.md`.
 
@@ -100,7 +100,7 @@ round trips, so always polling them would slow every gauge. Worse, a wrong
 oil-pressure reading would raise a CRITICAL alert nobody could turn off. They are
 polled, and alert, only when placed on the gauge screen, as before this change.
 Revisit once both are confirmed. Note that the default layout places oil pressure,
-so by default it is polled. RPM is polled
+so by default it is polled. Marc chose to keep it in the default (2026-12-01). RPM is polled
 unconditionally by the poll scheduler, and speed comes from GPS, so neither adds
 to the OBD load. Fewer gauges on screen still means faster updates for those that
 remain, since the adapter answers one request at a time.
@@ -208,8 +208,19 @@ list), `App.tsx`.
 
 Removed: `FocusView`, `utils/focusLayout.ts` and its test.
 
-New dependency: `react-native-svg` via `npx expo install`. It is a native module, so
-the Mac build needs a prebuild.
+`react-native-svg` was already a dependency (TripChart uses it), so the dials add no
+native module.
+
+**As built in phase 2 (differs from the above on purpose):**
+- No separate `Gauge` / `BarGauge` components: `GaugeCard` stays the bar, and
+  `GaugeLayout`'s `Slot` chooses it or `DialGauge`.
+- Fuel-trim bands beyond ±warn are amber, not red: fuel trim has no crit and raises
+  no alert. (The bar still paints those segments red.)
+- Percent gauges get no bands, matching the bar and the warning word.
+- No numbers at the ends of the arc: at layout 6 they collide with the title.
+- Dial bands follow the registry limits, as the bar does. The banner alerts in
+  `vehicleStore` use their own hard-coded limits, which differ for oil pressure,
+  oil temp and intake air. Unifying them is a separate job (vault Next Steps).
 
 ## Phases
 

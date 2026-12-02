@@ -837,7 +837,7 @@ git push origin redesign
 
 ### Task 9: Phone checklist (Marc, on the Mac)
 
-On the Mac, in the `promaster_dash-redesign` worktree: `git pull`, then in `mobile/` run `npm run ios:device`. No prebuild is needed, because no native module changed.
+On the Mac, in the `promaster_dash-redesign` worktree: `git pull`, then in `mobile/` run `npm run prebuild:ios` and `npm run ios:device`. The dials need no prebuild, but the app rename to ProMasters Only (`430ab4b`) changed the display name in `app.json`, which does.
 
 - [ ] Edit mode shows BAR | DIAL beside Cancel and Done; nothing on the strip is cut off.
 - [ ] Switching to DIAL redraws the gauges live in the draft; Cancel goes back to bars; DIAL then Done keeps dials after leaving and reopening the app.
