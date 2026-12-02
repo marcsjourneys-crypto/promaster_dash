@@ -19,16 +19,21 @@ interface TileDef {
   icon: TileIcon;
   title: string;
   subtitle: string;
+  wide?: boolean;
 }
 
-/** Below the full-width Gauges tile, in two-column order. Maintenance is filled in live. */
+/**
+ * Below the full-width Gauges tile, in two-column order. Maintenance is filled
+ * in live. Six half tiles, then Settings full width so the grid has no orphan.
+ */
 const GRID: TileDef[] = [
   { screen: 'maintenance', icon: 'oil', title: 'Maintenance', subtitle: '' },
+  { screen: 'shops', icon: 'garage-variant', title: 'Shop Finder', subtitle: 'Find nearby shops' },
   { screen: 'trips', icon: 'map-marker-path', title: 'Trips', subtitle: 'Drives and routes' },
   { screen: 'codes', icon: 'engine-outline', title: 'Scan Codes', subtitle: 'Read and clear faults' },
   { screen: 'alerts', icon: 'bell-alert-outline', title: 'Alert History', subtitle: 'Recent warnings' },
   { screen: 'ble', icon: 'bluetooth', title: 'Bluetooth', subtitle: 'OBD adapter' },
-  { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, gauges, limits' },
+  { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, gauges, limits', wide: true },
 ];
 
 export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
@@ -68,6 +73,7 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
               title={t.title}
               subtitle={isMaint ? maint.text : t.subtitle}
               tone={isMaint ? maint.tone : 'normal'}
+              wide={t.wide}
               onPress={() => onNavigate(t.screen)}
             />
           );

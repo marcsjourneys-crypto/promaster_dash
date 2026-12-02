@@ -8,7 +8,7 @@ export const HOME = 'home';
 /** Every screen App.tsx can show. Shared so callers can't name one that doesn't exist. */
 export type Screen =
   | typeof HOME | 'dashboard' | 'trips' | 'ble' | 'settings' | 'alerts' | 'debug'
-  | 'maintenance' | 'codes';
+  | 'maintenance' | 'codes' | 'shops';
 
 /** Open `target`. Home resets the history; re-opening the top screen is a no-op. */
 export function pushScreen<S extends string>(stack: readonly S[], target: S): S[] {

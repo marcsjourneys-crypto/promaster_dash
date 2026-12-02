@@ -14,6 +14,7 @@ import { setEnabledPids } from './src/services/obdService';
 import { seedDefaultSchedule } from './src/services/maintenanceService';
 import { MaintenanceScreen } from './src/screens/MaintenanceScreen';
 import { CodesScreen } from './src/screens/CodesScreen';
+import { ShopFinderScreen } from './src/screens/ShopFinderScreen';
 import { initDatabase, seedDemoTrips, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
 import { restoreTrip, tickWatchdog } from './src/services/tripManager';
 import { makeUnits } from './src/utils/units';
@@ -181,6 +182,9 @@ export default function App() {
           )}
           {screen === 'codes' && (
             <CodesScreen onBack={handleBack} />
+          )}
+          {screen === 'shops' && (
+            <ShopFinderScreen onBack={handleBack} units={units} />
           )}
           {screen === 'maintenance' && (
             <MaintenanceScreen
