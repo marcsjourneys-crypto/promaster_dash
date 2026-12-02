@@ -180,3 +180,37 @@ describe('barScale', () => {
     expect(barScale(NaN, 100)).toBe(0.6);
   });
 });
+
+import { gaugeStatusLabel } from '../gaugeFormat';
+
+describe('gaugeStatusLabel', () => {
+  it('temp: caution at warn, danger at crit', () => {
+    expect(gaugeStatusLabel('temp', 200, 220, 245)).toBe('');
+    expect(gaugeStatusLabel('temp', 220, 220, 245)).toBe('CAUTION');
+    expect(gaugeStatusLabel('temp', 250, 220, 245)).toBe('DANGER');
+  });
+
+  it('volt: low below warn, high above crit, otherwise OK', () => {
+    expect(gaugeStatusLabel('volt', 12.0, 12.2, 15)).toBe('LOW');
+    expect(gaugeStatusLabel('volt', 13.8, 12.2, 15)).toBe('OK');
+    expect(gaugeStatusLabel('volt', 15.2, 12.2, 15)).toBe('HIGH');
+  });
+
+  it('pressure_low: low is bad', () => {
+    expect(gaugeStatusLabel('pressure_low', 40, 25, 7)).toBe('');
+    expect(gaugeStatusLabel('pressure_low', 20, 25, 7)).toBe('CAUTION');
+    expect(gaugeStatusLabel('pressure_low', 5, 25, 7)).toBe('DANGER');
+  });
+
+  it('fuel_trim: lean or rich beyond warn', () => {
+    expect(gaugeStatusLabel('fuel_trim', 5, 10, null)).toBe('');
+    expect(gaugeStatusLabel('fuel_trim', 12, 10, null)).toBe('LEAN');
+    expect(gaugeStatusLabel('fuel_trim', -12, 10, null)).toBe('RICH');
+  });
+
+  it('nothing for no reading, info or percent', () => {
+    expect(gaugeStatusLabel('temp', null, 220, 245)).toBe('');
+    expect(gaugeStatusLabel('info', 50, null, null)).toBe('');
+    expect(gaugeStatusLabel('percent', 99, null, null)).toBe('');
+  });
+});

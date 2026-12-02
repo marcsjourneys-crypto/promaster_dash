@@ -40,6 +40,40 @@ export function formatGaugeValue(
   return value.toFixed(0);
 }
 
+/**
+ * The word shown on a gauge for its current reading: CAUTION / DANGER for
+ * temperatures and oil pressure, LOW / OK / HIGH for voltage, LEAN / RICH for
+ * fuel trim. Shared by the bar and the dial so they never disagree.
+ * `value`, `warn` and `crit` must be in the same units.
+ */
+export function gaugeStatusLabel(
+  mode: GaugeMode,
+  value: number | null,
+  warn: number | null,
+  crit: number | null,
+): string {
+  if (value === null) return '';
+  switch (mode) {
+    case 'temp':
+      if (crit !== null && value >= crit) return 'DANGER';
+      if (warn !== null && value >= warn) return 'CAUTION';
+      return '';
+    case 'volt':
+      if (warn !== null && value < warn) return 'LOW';
+      if (crit !== null && value > crit) return 'HIGH';
+      return 'OK';
+    case 'pressure_low':
+      if (crit !== null && value <= crit) return 'DANGER';
+      if (warn !== null && value <= warn) return 'CAUTION';
+      return '';
+    case 'fuel_trim':
+      if (warn !== null && Math.abs(value) > warn) return value > 0 ? 'LEAN' : 'RICH';
+      return '';
+    default:
+      return ''; // percent, info: no thresholds to report
+  }
+}
+
 /** Everything a <GaugeCard> needs except `scale`, which the caller owns. */
 export interface GaugeCardValues {
   title: string;

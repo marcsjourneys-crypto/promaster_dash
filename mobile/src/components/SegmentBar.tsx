@@ -4,6 +4,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '../config/theme';
 import type { GaugeMode } from '../config/pidRegistry';
+import { gaugeStatusLabel } from '../utils/gaugeFormat';
 
 const SEGMENT_COUNT = 14;
 
@@ -37,10 +38,7 @@ export function SegmentBar({ value, min, max, mode, warn, crit, scale = 1 }: Seg
     const fuelIsFilled = (i: number): boolean =>
       i < half ? (half - 1 - i) < leftFill : (i - half) < rightFill;
 
-    const trimLabel =
-      value !== null && warn !== null && Math.abs(value) > warn
-        ? value > 0 ? 'LEAN' : 'RICH'
-        : '';
+    const trimLabel = gaugeStatusLabel(mode, value, warn, crit);
 
     return (
       <View style={[styles.container, { height: 28 * scale }]}>
@@ -69,22 +67,7 @@ export function SegmentBar({ value, min, max, mode, warn, crit, scale = 1 }: Seg
         (Math.min(max, Math.max(min, value)) - min) / (max - min) * SEGMENT_COUNT,
       );
 
-  let label = '';
-  if (value !== null) {
-    if (mode === 'temp') {
-      if (crit !== null && value >= crit) label = 'DANGER';
-      else if (warn !== null && value >= warn) label = 'CAUTION';
-    } else if (mode === 'volt') {
-      if (warn !== null && value < warn) label = 'LOW';
-      else if (crit !== null && value > crit) label = 'HIGH';
-      else label = 'OK';
-    } else if (mode === 'pressure_low') {
-      // Low pressure is bad (inverted logic)
-      if (crit !== null && value <= crit) label = 'DANGER';
-      else if (warn !== null && value <= warn) label = 'CAUTION';
-    }
-    // 'percent' and 'info' modes have no threshold labels
-  }
+  const label = gaugeStatusLabel(mode, value, warn, crit);
 
   function segColor(i: number): string {
     if (mode === 'temp') {
