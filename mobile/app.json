@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "buildNumber": "3",
+      "buildNumber": "4",
       "bundleIdentifier": "com.promasterdash.app",
       "infoPlist": {
         "NSLocationAlwaysAndWhenInUseUsageDescription": "ProMasters Only uses your location to track trips and display speed, heading, and elevation.",
