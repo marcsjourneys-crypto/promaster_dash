@@ -1,13 +1,17 @@
 /** Start screen: a grid of tiles to every part of the app. */
 
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, Image } from 'react-native';
 import Constants from 'expo-constants';
 import { colors, fonts } from '../config/theme';
 import { HomeTile, type TileIcon } from '../components/HomeTile';
 import { getScheduleWithStatus } from '../services/maintenanceService';
 import { summarizeMaintenance, type TileSummary } from '../utils/maintenanceSummary';
 import type { Screen } from '../utils/navigation';
+
+const KIP = require('../../assets/footer/kip.png');
+const CAT = require('../../assets/footer/cat-yawning.png');
+const COPYRIGHT_YEAR = 2026;
 
 interface HomeScreenProps {
   onNavigate: (screen: Screen) => void;
@@ -47,13 +51,13 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
     return () => { live = false; };
   }, [severeDuty]);
 
-  const version = Constants.expoConfig?.version;
+  // "3.0.0" shows as "3.0", like the original app's footer.
+  const version = Constants.expoConfig?.version?.replace(/\.0$/, '');
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>PROMASTERS ONLY</Text>
-        {!!version && <Text style={styles.version}>Version {version}</Text>}
       </View>
 
       <ScrollView contentContainerStyle={styles.grid}>
@@ -78,6 +82,21 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
             />
           );
         })}
+
+        {/* Footer carried over from the original ProMasters Only app. */}
+        <View style={styles.footer}>
+          <Image source={KIP} style={styles.footerKip} resizeMode="contain" accessible={false} />
+          <View style={styles.footerTextBox}>
+            {!!version && <Text style={styles.footerText} maxFontSizeMultiplier={1.3}>Version {version}</Text>}
+            <Text style={styles.footerText} maxFontSizeMultiplier={1.3}>
+              ProMasters Only, LLC is not affiliated or endorsed by Ram, FCA USA, or Stellantis USA.
+            </Text>
+            <Text style={styles.footerText} maxFontSizeMultiplier={1.3}>
+              Copyright {COPYRIGHT_YEAR} ProMasters Only, LLC.
+            </Text>
+          </View>
+          <Image source={CAT} style={styles.footerCat} resizeMode="contain" accessible={false} />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -92,11 +111,20 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 2,
   },
-  version: {
-    color: 'rgb(185, 178, 165)', // ~5.5:1 on the background; the old grey was under 4.5:1
+  footer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 14,
+  },
+  footerKip: { width: 92, height: 86 },
+  footerCat: { width: 80, height: 86 },
+  footerTextBox: { flex: 1, paddingHorizontal: 4, paddingBottom: 4, gap: 2 },
+  footerText: {
+    color: 'rgb(240, 80, 60)', // the original's red; ~5:1 on the background
     fontSize: fonts.sizeXs,
-    fontWeight: '700',
-    marginTop: 2,
+    fontWeight: '800',
+    textAlign: 'center',
   },
   grid: {
     flexDirection: 'row',

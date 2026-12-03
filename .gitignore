@@ -34,3 +34,6 @@ promaster_dash.db
 
 # Logs
 *.log
+
+# Original artwork (large TIFFs); the app uses shrunken copies in mobile/assets/footer
+docs/Images/
