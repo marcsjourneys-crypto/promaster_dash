@@ -255,3 +255,12 @@ On the phone:
 
 Multiple pages and swiping, per-gauge style, an 8-gauge layout, needle animation, the
 RPM redline, and landscape.
+
+## Changes after phone testing (2026-12-03)
+
+- **Edit lock removed.** Users didn't like being blocked above 5 mph, so the pencil works at any speed. The sections above that describe the lock are historical.
+- **Dials restyled** after sample apps Marc shared:
+  - Tick marks: a major tick at each round value (step picked near a sixth of the range: 1, 2, 2.5 or 5 × 10ⁿ) and 4–5 minor ticks between. RPM labels read "2k", "4k".
+  - Majors are numbered when the dial is at least 120 pt across; smaller dials (6-up layout on small phones) show ticks only.
+  - **Red is the only colour**, a band on the outer edge over the danger zone. No amber. Voltage has no low crit, so its low (warn) band is drawn red as well. Fuel trim has no crit, so it has no colour. The status word under the value (CAUTION / DANGER / LOW) is unchanged.
+  - The grey track is gone; the ticks are the scale.

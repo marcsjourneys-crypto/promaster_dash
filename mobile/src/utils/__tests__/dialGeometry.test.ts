@@ -2,7 +2,81 @@
 
 import {
   DIAL_START, DIAL_END, valueToAngle, polar, arcPath, dialZones,
+  dialRedZones, niceStep, dialTicks, formatTick,
 } from '../dialGeometry';
+
+describe('dialRedZones', () => {
+  it('temp: only the crit band, no amber', () => {
+    expect(dialRedZones('temp', 140, 280, 220, 245)).toEqual([{ from: 245, to: 280, level: 'crit' }]);
+  });
+  it('volt: the low band is danger too', () => {
+    expect(dialRedZones('volt', 11, 15.5, 12.2, 15)).toEqual([
+      { from: 11, to: 12.2, level: 'crit' },
+      { from: 15, to: 15.5, level: 'crit' },
+    ]);
+  });
+  it('oil pressure: only below crit', () => {
+    expect(dialRedZones('pressure_low', 0, 100, 25, 7)).toEqual([{ from: 0, to: 7, level: 'crit' }]);
+  });
+  it('fuel trim without crit: no colour', () => {
+    expect(dialRedZones('fuel_trim', -25, 25, 10, null)).toEqual([]);
+  });
+});
+
+describe('niceStep', () => {
+  it('picks 1/2/2.5/5 x 10^n near a sixth of the span', () => {
+    expect(niceStep(140)).toBe(25);
+    expect(niceStep(100)).toBe(20);
+    expect(niceStep(4.5)).toBe(1);
+    expect(niceStep(50)).toBe(10);
+    expect(niceStep(7000)).toBe(2000);
+    expect(niceStep(6)).toBe(1);
+  });
+  it('falls back to 1 for a bad span', () => {
+    expect(niceStep(0)).toBe(1);
+    expect(niceStep(NaN)).toBe(1);
+  });
+});
+
+describe('dialTicks', () => {
+  it('temperature 140-280: majors every 25, minors every 5', () => {
+    const t = dialTicks(140, 280);
+    expect(t.major).toEqual([150, 175, 200, 225, 250, 275]);
+    expect(t.minor).toContain(140);
+    expect(t.minor).toContain(280);
+    expect(t.minor).not.toContain(150);
+    expect(t.major.length + t.minor.length).toBe(29); // 140..280 every 5
+  });
+  it('RPM 0-7000: majors every 2000, minors every 500', () => {
+    const t = dialTicks(0, 7000);
+    expect(t.major).toEqual([0, 2000, 4000, 6000]);
+    expect(t.minor).toHaveLength(11);
+  });
+  it('voltage 11-15.5: whole volts, minors every 0.2', () => {
+    const t = dialTicks(11, 15.5);
+    expect(t.major).toEqual([11, 12, 13, 14, 15]);
+    expect(t.minor).toContain(11.2);
+    expect(t.minor).toContain(15.4);
+  });
+  it('centre-zero fuel trim has a clean 0', () => {
+    expect(dialTicks(-25, 25).major).toEqual([-20, -10, 0, 10, 20]);
+  });
+  it('a converted (Celsius) range starts at the first round value', () => {
+    expect(dialTicks(60, 137.8).major).toEqual([60, 80, 100, 120]);
+  });
+  it('empty for a bad range', () => {
+    expect(dialTicks(5, 5)).toEqual({ major: [], minor: [], step: 1 });
+  });
+});
+
+describe('formatTick', () => {
+  it('thousands as k, sub-1 steps with a decimal, -0 as 0', () => {
+    expect(formatTick(4000, 2000)).toBe('4k');
+    expect(formatTick(12.5, 0.5)).toBe('12.5');
+    expect(formatTick(150, 25)).toBe('150');
+    expect(formatTick(-0, 10)).toBe('0');
+  });
+});
 
 describe('valueToAngle', () => {
   it('sweeps 240 degrees, open at the bottom', () => {

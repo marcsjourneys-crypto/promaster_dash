@@ -95,3 +95,62 @@ export function dialZones(
   }
   return zones;
 }
+
+/**
+ * The red bands a dial draws: only the danger zones, no amber. Voltage has no
+ * low crit, so its low (warn) band counts as danger too: a flat battery or a
+ * dead alternator is as urgent as overcharging.
+ */
+export function dialRedZones(
+  mode: GaugeMode,
+  min: number,
+  max: number,
+  warn: number | null,
+  crit: number | null,
+): DialZone[] {
+  return dialZones(mode, min, max, warn, crit)
+    .filter((z) => z.level === 'crit' || mode === 'volt')
+    .map((z) => ({ ...z, level: 'crit' as const }));
+}
+
+/** A round step near span/6: 1, 2, 2.5 or 5 times a power of ten. */
+export function niceStep(span: number): number {
+  if (!(span > 0) || !Number.isFinite(span)) return 1;
+  const raw = span / 6;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / mag;
+  const pick = [1, 2, 2.5, 5, 10].find((n) => n >= norm - 1e-9) ?? 10;
+  return pick * mag;
+}
+
+export interface DialTicks {
+  /** Labelled values. */
+  major: number[];
+  /** Small unlabelled ticks between the majors (majors not repeated). */
+  minor: number[];
+  step: number;
+}
+
+/** Tick values for a dial's range: round majors, 4 or 5 minors per major. */
+export function dialTicks(min: number, max: number): DialTicks {
+  if (!(max > min)) return { major: [], minor: [], step: 1 };
+  const step = niceStep(max - min);
+  const norm = step / 10 ** Math.floor(Math.log10(step) + 1e-9); // 1..10
+  const minorStep = step / (Math.abs(norm - 2) < 1e-9 ? 4 : 5);
+  const clean = (v: number) => Number(v.toFixed(6)) + 0; // drop float noise and -0
+  const major: number[] = [];
+  const minor: number[] = [];
+  for (let i = Math.ceil(min / minorStep - 1e-9); i * minorStep <= max + 1e-9; i++) {
+    const v = clean(i * minorStep);
+    const isMajor = Math.abs(v / step - Math.round(v / step)) < 1e-6;
+    (isMajor ? major : minor).push(v);
+  }
+  return { major, minor, step };
+}
+
+/** Label for a major tick: "2k" for thousands, one decimal for sub-1 steps. */
+export function formatTick(v: number, step: number): string {
+  if (Math.abs(v) >= 1000 && v % 1000 === 0) return `${v / 1000}k`;
+  const s = step < 1 ? v.toFixed(1) : String(Math.round(v));
+  return s === '-0' ? '0' : s;
+}

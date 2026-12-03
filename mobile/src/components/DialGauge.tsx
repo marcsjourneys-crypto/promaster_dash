@@ -1,14 +1,17 @@
 /**
- * Round dial: a 240 degree arc open at the bottom, warn/crit zones from the
- * gauge's limits, and a pointer at the current value. Value and unit in the
+ * Round dial: a 240 degree scale open at the bottom, with major and minor
+ * ticks, numbered majors (when there is room), a red band over the danger
+ * zone only, and a needle at the current value. Value and unit in the
  * middle, title in the bottom opening. Sizes itself to the slot it is given.
  */
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Path, Line } from 'react-native-svg';
+import Svg, { Path, Line, Text as SvgText } from 'react-native-svg';
 import { colors } from '../config/theme';
-import { DIAL_START, DIAL_END, arcPath, dialZones, polar, valueToAngle } from '../utils/dialGeometry';
+import {
+  DIAL_START, arcPath, dialRedZones, dialTicks, formatTick, polar, valueToAngle,
+} from '../utils/dialGeometry';
 import { gaugeStatusLabel, type GaugeCardValues } from '../utils/gaugeFormat';
 
 interface DialGaugeProps extends GaugeCardValues {
@@ -31,24 +34,40 @@ const INSET = 6;
  */
 const MAX_FONT_SCALE = 1.2;
 
+/** Below this dial size the scale numbers would be unreadable, so only ticks show. */
+const LABEL_MIN_D = 120;
+
+/** Minor ticks: the major tick colour, dimmed, so the labelled ones stand out. */
+const MINOR_TICK = 'rgba(230, 215, 190, 0.45)';
+
 export function DialGauge({
   title, value, unit, rawValue, min, max, mode, warn, crit, width, height,
 }: DialGaugeProps) {
   const d = Math.max(0, Math.min(width, height) - 2 * (FRAME + INSET));
-  const sw = d * 0.09;            // arc thickness
-  const c = d / 2;                // centre (x and y)
-  const r = c - sw / 2 - 1;       // arc radius, to the middle of the stroke
+  const c = d / 2;                       // centre (x and y)
+  const R = c - 1;                       // outer edge of the tick ring
+  const majorLen = d * 0.085;
+  const minorLen = d * 0.045;
+  const redW = d * 0.05;                 // red danger band, on the outer edge
+  const labelSize = d * 0.07;
+  const labelR = R - majorLen - labelSize * 0.85;
+  const showLabels = d >= LABEL_MIN_D;
 
   const angle = valueToAngle(rawValue, min, max);
-  const zones = dialZones(mode, min, max, warn, crit);
+  const red = dialRedZones(mode, min, max, warn, crit);
+  const ticks = dialTicks(min, max);
   const status = gaugeStatusLabel(mode, rawValue, warn, crit);
   const at = (v: number) => valueToAngle(v, min, max) ?? DIAL_START;
+  const tick = (v: number, len: number) => {
+    const a = at(v);
+    return { o: polar(c, c, R, a), i: polar(c, c, R - len, a) };
+  };
 
   // The round cap adds half the needle width beyond the tip, so pull the tip
-  // in by that much: the needle ends flush with the arc's outer edge.
-  const needleW = Math.max(2, sw * 0.45);
-  const tip = angle === null ? null : polar(c, c, r + sw / 2 - needleW / 2, angle);
-  const tail = angle === null ? null : polar(c, c, r * 0.68, angle);
+  // in by that much: the needle ends inside the major ticks.
+  const needleW = Math.max(2, d * 0.035);
+  const tip = angle === null ? null : polar(c, c, R - majorLen * 0.35 - needleW / 2, angle);
+  const tail = angle === null ? null : polar(c, c, R * 0.6, angle);
 
   // One VoiceOver item per dial ("Coolant 210 °F caution"), not four.
   const a11yLabel = [title, value, unit, status.toLowerCase()].filter(Boolean).join(' ');
@@ -59,21 +78,53 @@ export function DialGauge({
         {d > 0 && (
           <View style={{ width: d, height: d }}>
             <Svg width={d} height={d}>
-              <Path
-                d={arcPath(c, c, r, DIAL_START, DIAL_END)}
-                stroke={colors.segEmpty}
-                strokeWidth={sw}
-                fill="none"
-              />
-              {zones.map((z, i) => (
+              {red.map((z, i) => (
                 <Path
-                  key={i}
-                  d={arcPath(c, c, r, at(z.from), at(z.to))}
-                  stroke={z.level === 'crit' ? colors.segCrit : colors.segWarn}
-                  strokeWidth={sw}
+                  key={`z${i}`}
+                  d={arcPath(c, c, R - redW / 2, at(z.from), at(z.to))}
+                  stroke={colors.segCrit}
+                  strokeWidth={redW}
                   fill="none"
                 />
               ))}
+              {ticks.minor.map((v) => {
+                const t = tick(v, minorLen);
+                return (
+                  <Line
+                    key={`n${v}`}
+                    x1={t.o.x} y1={t.o.y} x2={t.i.x} y2={t.i.y}
+                    stroke={MINOR_TICK}
+                    strokeWidth={Math.max(1, d * 0.007)}
+                  />
+                );
+              })}
+              {ticks.major.map((v) => {
+                const t = tick(v, majorLen);
+                return (
+                  <Line
+                    key={`m${v}`}
+                    x1={t.o.x} y1={t.o.y} x2={t.i.x} y2={t.i.y}
+                    stroke={colors.textSecondary}
+                    strokeWidth={Math.max(1.5, d * 0.014)}
+                  />
+                );
+              })}
+              {showLabels && ticks.major.map((v) => {
+                const p = polar(c, c, labelR, at(v));
+                return (
+                  <SvgText
+                    key={`l${v}`}
+                    x={p.x}
+                    y={p.y + labelSize * 0.35}
+                    fontSize={labelSize}
+                    fontWeight="700"
+                    fill={colors.textSecondary}
+                    textAnchor="middle"
+                  >
+                    {formatTick(v, ticks.step)}
+                  </SvgText>
+                );
+              })}
               {tip && tail && (
                 <Line
                   x1={tail.x} y1={tail.y} x2={tip.x} y2={tip.y}
@@ -85,9 +136,9 @@ export function DialGauge({
             </Svg>
 
             {/* Value, unit and status, centred inside the arc. */}
-            <View style={[styles.centre, { paddingHorizontal: d * 0.2 }]} pointerEvents="none">
+            <View style={[styles.centre, { paddingHorizontal: d * (showLabels ? 0.27 : 0.2) }]} pointerEvents="none">
               <Text
-                style={[styles.value, { fontSize: d * 0.22 }]}
+                style={[styles.value, { fontSize: d * (showLabels ? 0.19 : 0.22) }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.5}
