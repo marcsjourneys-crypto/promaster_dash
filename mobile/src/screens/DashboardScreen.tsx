@@ -54,7 +54,6 @@ export function DashboardScreen({
 
   const store = useVehicleStore();
   const {
-    speedMph, obdSpeedMph,
     headingDeg, elevationFt, gradePct, climbing,
     tripActive, tripStartTs, tripDistanceMi,
     alertMessage, alertPriority,
@@ -62,23 +61,11 @@ export function DashboardScreen({
     supportedMode01Pids, mode01DiscoveryDone,
   } = store;
 
-  // Edit mode holds a draft; nothing is saved until Done. Locked above 5 mph:
-  // fiddling with a picker is not something to do while driving.
-  // GPS speed alone is not enough: iOS reports no speed (null here) in tunnels
-  // and urban canyons while driving. OBD speed is polled unconditionally, so
-  // take whichever is higher.
-  const EDIT_MAX_MPH = 5;
-  const moving = Math.max(speedMph ?? 0, obdSpeedMph ?? 0) > EDIT_MAX_MPH;
+  // Edit mode holds a draft; nothing is saved until Done. (There used to be a
+  // lock above 5 mph; users didn't want it, so editing works at any speed.)
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [pickerSlot, setPickerSlot] = React.useState<number | null>(null);
   const editing = draft !== null;
-
-  React.useEffect(() => {
-    if (moving && editing) {
-      setPickerSlot(null);
-      setDraft(null); // discard: the van started moving
-    }
-  }, [moving, editing]);
 
   // While editing, leaving the screen would silently drop the draft, so the
   // other buttons are inert until Done or Cancel.
@@ -129,11 +116,11 @@ export function DashboardScreen({
           the gear (the only route to Settings) off the right edge.
         */}
         <Pressable
-          style={[styles.editBtn, moving && styles.editBtnDisabled]}
+          style={styles.editBtn}
           onPress={() => setDraft({ setup: gaugeSetup, style: gaugeStyle })}
-          disabled={moving || editing}
+          disabled={editing}
           accessibilityRole="button"
-          accessibilityLabel={moving ? 'Edit gauges (stop the van first)' : 'Edit gauges'}
+          accessibilityLabel="Edit gauges"
         >
           <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.amber} />
         </Pressable>
@@ -256,9 +243,6 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  editBtnDisabled: {
-    opacity: 0.35,
   },
   iconBtnText: {
     color: colors.textPrimary,
