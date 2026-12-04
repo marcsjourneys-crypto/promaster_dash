@@ -15,6 +15,7 @@ import { seedDefaultSchedule } from './src/services/maintenanceService';
 import { MaintenanceScreen } from './src/screens/MaintenanceScreen';
 import { CodesScreen } from './src/screens/CodesScreen';
 import { ShopFinderScreen } from './src/screens/ShopFinderScreen';
+import { VideoLibraryScreen } from './src/screens/VideoLibraryScreen';
 import { initDatabase, seedDemoTrips, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
 import { restoreTrip, tickWatchdog } from './src/services/tripManager';
 import { makeUnits } from './src/utils/units';
@@ -185,6 +186,9 @@ export default function App() {
           )}
           {screen === 'shops' && (
             <ShopFinderScreen onBack={handleBack} units={units} />
+          )}
+          {screen === 'videos' && (
+            <VideoLibraryScreen onBack={handleBack} />
           )}
           {screen === 'maintenance' && (
             <MaintenanceScreen
