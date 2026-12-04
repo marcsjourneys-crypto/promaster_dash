@@ -63,7 +63,7 @@ export function AppSplash({ onReady, dbReady }: Props) {
     <Animated.View style={[styles.container, { opacity: screenOpacity }]}>
       <SafeAreaView style={styles.inner}>
         <Animated.Image
-          source={require('../../assets/PD.png')}
+          source={require('../../assets/PO.png')}
           style={[styles.logo, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}
           resizeMode="contain"
         />

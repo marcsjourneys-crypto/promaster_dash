@@ -4,10 +4,10 @@
     "slug": "promaster-dash",
     "version": "3.0.0",
     "orientation": "portrait",
-    "icon": "./assets/PD.png",
+    "icon": "./assets/PO-icon.png",
     "userInterfaceStyle": "dark",
     "splash": {
-      "image": "./assets/PD.png",
+      "image": "./assets/PO.png",
       "resizeMode": "contain",
       "backgroundColor": "#161410"
     },
