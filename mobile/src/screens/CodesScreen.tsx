@@ -19,6 +19,12 @@ import { getAllCodes } from '../data/dtcLookup';
 import { isConnected } from '../services/obdTransport';
 import { CLEAR_CODES_WARNING } from '../config/legalConfig';
 
+/**
+ * Clear Codes is hidden for now (2026-12-11, owner's request). The handler and
+ * the warning stay in place: set this to true to bring the button back.
+ */
+const SHOW_CLEAR_CODES = false;
+
 interface Props {
   onBack: () => void;
 }
@@ -138,21 +144,23 @@ export function CodesScreen({ onBack }: Props) {
             <Text style={styles.actionBtnText}>READ CODES</Text>
           )}
         </Pressable>
-        <Pressable
-          style={[
-            styles.actionBtn,
-            styles.clearBtn,
-            (!connected || clearing || allEntries.length === 0) && styles.actionBtnDisabled,
-          ]}
-          onPress={handleClear}
-          disabled={!connected || clearing || allEntries.length === 0}
-        >
-          {clearing ? (
-            <ActivityIndicator color="#e05050" size="small" />
-          ) : (
-            <Text style={[styles.actionBtnText, styles.clearBtnText]}>CLEAR CODES</Text>
-          )}
-        </Pressable>
+        {SHOW_CLEAR_CODES && (
+          <Pressable
+            style={[
+              styles.actionBtn,
+              styles.clearBtn,
+              (!connected || clearing || allEntries.length === 0) && styles.actionBtnDisabled,
+            ]}
+            onPress={handleClear}
+            disabled={!connected || clearing || allEntries.length === 0}
+          >
+            {clearing ? (
+              <ActivityIndicator color="#e05050" size="small" />
+            ) : (
+              <Text style={[styles.actionBtnText, styles.clearBtnText]}>CLEAR CODES</Text>
+            )}
+          </Pressable>
+        )}
       </View>
 
       {/* Code list */}
