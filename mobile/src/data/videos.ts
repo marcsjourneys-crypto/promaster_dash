@@ -64,9 +64,83 @@ export const VIDEO_CATEGORIES: VideoCategory[] = [
       { id: 'Pu_Qqiijkck', title: 'Force Crank to Test the Starter' },
     ],
   },
-  { name: 'General Maintenance and Common Problems', videos: [] },
-  { name: 'HVAC', videos: [] },
-  { name: 'Suspension and Steering', videos: [] },
-  { name: 'Transmission', videos: [] },
-  { name: 'Wheels and Tires', videos: [] },
+  {
+    name: 'General Maintenance and Common Problems',
+    videos: [
+      // Pentastar Oil Cap O Ring placement
+      { id: 'v3DehL0Yk8E', title: 'Oil Cap O-Ring Placement' },
+      // A Fistful of Fluid! Fluids specs, amounts
+      { id: 'SJmZeNL0uag', title: 'Fluid Specs and Capacities' },
+      // Tow/Haul mode EXPLAINED. Downshifting on hills
+      { id: 'SGgRz4b1YQY', title: 'Tow/Haul Mode Explained' },
+      // ESC / Hill Holder common problem causes, solutions
+      { id: 'yw6EtotwPqY', title: 'ESC and Hill Holder Problems' },
+      // Catalytic Converter Theft - Why you can stop worrying
+      { id: 'GK4FlN2qYjM', title: 'Catalytic Converter Theft' },
+      // Your Van Has a Hidden Step!
+      { id: 'xilsqducg40', title: 'The Hidden Step' },
+      // The $40 Oil Change is BACK! Pump Extractor
+      { id: 'NRpcuTZlLYg', title: 'Easy Oil Change with an Extractor' },
+      // Get the right oil filter wrench ratchet socket
+      { id: 'InAcobu2LX8', title: 'Choosing an Oil Filter Wrench' },
+      // How to Aim Your Headlights
+      { id: '_gL-3euZRnY', title: 'Headlight Aiming' },
+    ],
+  },
+  {
+    name: 'HVAC',
+    videos: [
+      // Have Heat Again! Blend Temperature Door HVAC Actuator Motor
+      { id: 'g08tAMY77ac', title: 'Blend Door Actuator Replacement' },
+      // Blower Fan Replacement VITAL KNOWLEDGE
+      { id: 'mVQwpohI8So', title: 'Blower Fan Replacement' },
+      // HVAC mode door heater a/c actuator motor repair
+      { id: 'n5inFDjA6uQ', title: 'Mode Door Actuator Repair' },
+      // Replace a rusty Heater Return Hose and Thermostat pipe
+      { id: 'OavlYPcPSfY', title: 'Heater Return Hose Replacement' },
+    ],
+  },
+  {
+    name: 'Suspension and Steering',
+    videos: [
+      // Bad Strut Diagnosis Sound of Worn Struts
+      { id: 'x5WzHKtSOd8', title: 'Diagnosing Worn Struts' },
+      // STRUT Replacement Start to Finish
+      { id: 'm3yu6bSL_Yw', title: 'Strut Replacement' },
+      // Rear Shocks - Everything You Need to Know
+      { id: '3PyWoJz8mPg', title: 'Rear Shocks' },
+      // Customer robbed by Dealer on Wheel Bearings! Replace yours cheaper
+      { id: 'c8jicLeh1P4', title: 'Wheel Bearing Replacement' },
+      // 2014-2025 BALL JOINT Replacement Start to Finish
+      { id: 'mIOqNdLJC5I', title: 'Ball Joint Replacement' },
+      // JUST THE TIP: Power Steering Fluid Cooler Leak EASY Fix
+      { id: 'GHqfPT2EbPY', title: 'Power Steering Cooler Leak Fix' },
+    ],
+  },
+  {
+    name: 'Transmission',
+    videos: [
+      // New Series - Transmission - Everything you need to know - Part 1
+      { id: 'oEKs8Nzh1W8', title: 'Transmission Overview (Part 1)' },
+      // Short topics: flexplate inspection, trans fluid tool
+      { id: 'd3DaiU_TR5E', title: 'Flexplate Inspection and Trans Fluid Tool' },
+      // Transmission Removal Replacement Flexplate Torque Converter PART I
+      { id: 'cTHHXUEjFhY', title: 'Transmission Removal and Replacement' },
+      // Axle Diagnosis #shorts
+      { id: '6BuPmC9AfMA', title: 'Axle Diagnosis' },
+      // How to install a passenger side axle by Yourself
+      { id: 'CKGnAlu4r3o', title: 'Passenger Side Axle Install' },
+    ],
+  },
+  {
+    name: 'Wheels and Tires',
+    videos: [
+      // BETTER Lug Wrench Tire Change Nuts Torque
+      { id: 'N7XEvLTLXA8', title: 'Lug Wrench and Lug Nut Torque' },
+      // Just the Tip: Anti Seize Your Lug Nuts
+      { id: 'PO9E_ws4CqE', title: 'Anti-Seize Your Lug Nuts' },
+      // JUST THE TIP: Installing the Hub Cap, Wheel Cover
+      { id: 'LRdnAvWshMw', title: 'Installing the Hub Cap' },
+    ],
+  },
 ];
