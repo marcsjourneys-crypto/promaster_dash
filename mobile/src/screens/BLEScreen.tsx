@@ -262,7 +262,7 @@ export function BLEScreen({ onBack }: BLEScreenProps) {
         <Pressable style={styles.backBtn} onPress={onBack}>
           <Text style={styles.backBtnText}>← Back</Text>
         </Pressable>
-        <Text style={styles.title}>OBD2 CONNECTION</Text>
+        <Text style={styles.title}>OBD DONGLE</Text>
         {/* Marks a diagnostics build (npm run ios:diag) — absent in tester builds */}
         {DIAGNOSTICS_ENABLED && (
           <View style={styles.diagBadge}>
@@ -320,13 +320,19 @@ export function BLEScreen({ onBack }: BLEScreenProps) {
 
       {connected ? (
         <View style={styles.actionsRow}>
-          <Pressable style={styles.actionBtn} onPress={handleScanTrans} disabled={scanningTrans || connecting}>
-            {scanningTrans ? (
-              <ActivityIndicator color={colors.textPrimary} />
-            ) : (
-              <Text style={styles.actionBtnText}>SCAN TRANS TEMP</Text>
-            )}
-          </Pressable>
+          {/*
+            Trans temp is found automatically on connect, so the manual scan is
+            a troubleshooting tool: diagnostics builds only (users found it confusing).
+          */}
+          {DIAGNOSTICS_ENABLED && (
+            <Pressable style={styles.actionBtn} onPress={handleScanTrans} disabled={scanningTrans || connecting}>
+              {scanningTrans ? (
+                <ActivityIndicator color={colors.textPrimary} />
+              ) : (
+                <Text style={styles.actionBtnText}>SCAN TRANS TEMP</Text>
+              )}
+            </Pressable>
+          )}
           {/* TEMPORARY DIAGNOSTIC — 948TE probe button (see trans948Probe.ts to remove) */}
           {TRANS_PROBE_MODE && (
             <Pressable style={styles.actionBtn} onPress={handle948Probe} disabled={probing948 || scanningTrans || connecting}>

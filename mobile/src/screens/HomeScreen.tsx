@@ -37,7 +37,7 @@ const GRID: TileDef[] = [
   { screen: 'trips', icon: 'map-marker-path', title: 'Trips', subtitle: 'Drives and routes' },
   { screen: 'codes', icon: 'engine-outline', title: 'Scan Codes', subtitle: 'Read fault codes' },
   { screen: 'alerts', icon: 'bell-alert-outline', title: 'Alert History', subtitle: 'Recent warnings' },
-  { screen: 'ble', icon: 'bluetooth', title: 'Bluetooth', subtitle: 'OBD adapter' },
+  { screen: 'ble', icon: 'bluetooth', title: 'OBD Dongle', subtitle: 'Connect to your van' },
   { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, gauges, limits' },
 ];
 
