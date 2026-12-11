@@ -14,6 +14,7 @@ import type { GaugeReadings } from '../utils/gaugeFormat';
 import { GaugeLayout } from '../components/GaugeLayout';
 import { EditStrip } from '../components/EditStrip';
 import { GaugePicker } from '../components/GaugePicker';
+import { HudView } from '../components/HudView';
 import { changeLayout, setSlot, type GaugeSetup, type GaugeStyle } from '../config/gaugeLayout';
 import type { Screen } from '../utils/navigation';
 
@@ -66,6 +67,8 @@ export function DashboardScreen({
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [pickerSlot, setPickerSlot] = React.useState<number | null>(null);
   const editing = draft !== null;
+  // HUD: the current gauge page, flipped for reading in the windshield.
+  const [hud, setHud] = React.useState(false);
 
   // While editing, leaving the screen would silently drop the draft, so the
   // other buttons are inert until Done or Cancel.
@@ -95,6 +98,24 @@ export function DashboardScreen({
       ? `${climbing ? '^' : gradePct < -0.5 ? 'v' : ''} ${gradePct > 0 ? '+' : ''}${gradePct.toFixed(1)}%`
       : '-- %';
 
+  if (hud) {
+    return (
+      <HudView onExit={() => setHud(false)}>
+        <AlertBanner message={alertMessage} priority={alertPriority} />
+        <View style={styles.gauges}>
+          <GaugeLayout
+            page={page}
+            readings={store as unknown as GaugeReadings}
+            units={units}
+            discovery={discovery}
+            gaugeStyle={shownStyle}
+            editing={false}
+          />
+        </View>
+      </HudView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       {/* ---- Top status bar ---- */}
@@ -111,9 +132,9 @@ export function DashboardScreen({
         <StatusPill label="" value={headingStr} large />
         {/*
           Edit lives here, not on the second bar: that row already carries
-          ELEV + GRADE + BLE + the settings gear, and statusBar is a
-          non-wrapping row whose children do not shrink — a fifth child pushes
-          the gear (the only route to Settings) off the right edge.
+          ELEV + GRADE + BLE + HUD, and statusBar is a non-wrapping row
+          whose children do not shrink — a fifth child pushes HUD off the
+          right edge.
         */}
         <Pressable
           style={styles.editBtn}
@@ -132,8 +153,15 @@ export function DashboardScreen({
         <Pressable onPress={() => go('ble')}>
           <StatusPill label="BLE" value={bleConnected ? 'ON' : '--'} />
         </Pressable>
-        <Pressable style={styles.iconBtn} onPress={() => go('settings')}>
-          <Text style={styles.iconBtnText}>{'\u2699'}</Text>
+        {/* HUD replaced the settings gear here; Settings is on the Home screen. */}
+        <Pressable
+          style={styles.iconBtn}
+          onPress={() => { if (!editing) setHud(true); }}
+          accessibilityRole="button"
+          accessibilityLabel="HUD mode"
+          accessibilityHint="Flips the gauges to read in the windshield. Tap anywhere to exit."
+        >
+          <Text style={styles.iconBtnText}>HUD</Text>
         </Pressable>
       </View>
 
