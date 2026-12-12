@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView, Image } from 'react-native';
 import Constants from 'expo-constants';
 import { colors, fonts } from '../config/theme';
-import { HomeTile, type TileIcon } from '../components/HomeTile';
+import { HomeTile, type TileIcon, type TileSize } from '../components/HomeTile';
 import { getScheduleWithStatus } from '../services/maintenanceService';
 import { summarizeMaintenance, type TileSummary } from '../utils/maintenanceSummary';
 import type { Screen } from '../utils/navigation';
@@ -23,22 +23,25 @@ interface TileDef {
   icon: TileIcon;
   title: string;
   subtitle: string;
-  wide?: boolean;
+  size: TileSize;
 }
 
 /**
- * Below the full-width Gauges tile, in two-column order. Maintenance is filled
- * in live. Eight half tiles, so the grid has no orphan.
+ * In order of importance (Kip, 2026-12-12): Gauges full width, then Scan
+ * Codes and OBD Dongle as two big tiles, then the rest as small tiles three
+ * across. Six small tiles, so that grid has no orphan. Maintenance's
+ * subtitle is filled in live.
  */
 const GRID: TileDef[] = [
-  { screen: 'maintenance', icon: 'oil', title: 'Maintenance', subtitle: '' },
-  { screen: 'shops', icon: 'garage-variant', title: 'Shop Finder', subtitle: 'Find nearby shops' },
-  { screen: 'videos', icon: 'youtube', title: 'Video Library', subtitle: 'How-to videos' },
-  { screen: 'trips', icon: 'map-marker-path', title: 'Trips', subtitle: 'Drives and routes' },
-  { screen: 'codes', icon: 'engine-outline', title: 'Scan Codes', subtitle: 'Read fault codes' },
-  { screen: 'alerts', icon: 'bell-alert-outline', title: 'Alert History', subtitle: 'Recent warnings' },
-  { screen: 'ble', icon: 'bluetooth', title: 'OBD Dongle', subtitle: 'Connect to your van' },
-  { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, gauges, limits' },
+  { screen: 'dashboard', icon: 'gauge', title: 'Gauges', subtitle: 'Live engine data', size: 'wide' },
+  { screen: 'codes', icon: 'engine-outline', title: 'Scan Codes', subtitle: 'Read fault codes', size: 'half' },
+  { screen: 'ble', icon: 'bluetooth', title: 'OBD Dongle', subtitle: 'Connect to your van', size: 'half' },
+  { screen: 'maintenance', icon: 'oil', title: 'Maintenance', subtitle: '', size: 'small' },
+  { screen: 'trips', icon: 'map-marker-path', title: 'Trips', subtitle: 'Drives', size: 'small' },
+  { screen: 'alerts', icon: 'bell-alert-outline', title: 'Alerts', subtitle: 'History', size: 'small' },
+  { screen: 'shops', icon: 'garage-variant', title: 'Shop Finder', subtitle: 'Nearby', size: 'small' },
+  { screen: 'videos', icon: 'youtube', title: 'Videos', subtitle: 'How-tos', size: 'small' },
+  { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, limits', size: 'small' },
 ];
 
 export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
@@ -62,13 +65,6 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
       </View>
 
       <ScrollView contentContainerStyle={styles.grid}>
-        <HomeTile
-          wide
-          icon="gauge"
-          title="Gauges"
-          subtitle="Live engine data"
-          onPress={() => onNavigate('dashboard')}
-        />
         {GRID.map((t) => {
           const isMaint = t.screen === 'maintenance';
           return (
@@ -78,7 +74,7 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
               title={t.title}
               subtitle={isMaint ? maint.text : t.subtitle}
               tone={isMaint ? maint.tone : 'normal'}
-              wide={t.wide}
+              size={t.size}
               onPress={() => onNavigate(t.screen)}
             />
           );

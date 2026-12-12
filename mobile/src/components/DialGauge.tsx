@@ -5,8 +5,8 @@
  * middle, title in the bottom opening. Sizes itself to the slot it is given.
  */
 
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import Svg, { Path, Line, Text as SvgText } from 'react-native-svg';
 import { colors } from '../config/theme';
 import {
@@ -37,6 +37,14 @@ const MAX_FONT_SCALE = 1.2;
 /** Below this dial size the scale numbers would be unreadable, so only ticks show. */
 const LABEL_MIN_D = 120;
 
+/**
+ * The needle glides to each new reading instead of jumping. Readings arrive
+ * about once a second (RPM, speed), so a move a little shorter than that
+ * keeps the needle in motion between them. It is a rotation on the native
+ * thread: the rest of the dial does not redraw while it moves.
+ */
+const NEEDLE_MS = 700;
+
 /** Minor ticks: the major tick colour, dimmed, so the labelled ones stand out. */
 const MINOR_TICK = 'rgba(230, 215, 190, 0.45)';
 
@@ -64,10 +72,28 @@ export function DialGauge({
   };
 
   // The round cap adds half the needle width beyond the tip, so pull the tip
-  // in by that much: the needle ends inside the major ticks.
+  // in by that much: the needle ends inside the major ticks. Drawn pointing
+  // at 12 o'clock and rotated into place by the animated view below.
   const needleW = Math.max(2, d * 0.035);
-  const tip = angle === null ? null : polar(c, c, R - majorLen * 0.35 - needleW / 2, angle);
-  const tail = angle === null ? null : polar(c, c, R * 0.6, angle);
+  const tip = polar(c, c, R - majorLen * 0.35 - needleW / 2, 0);
+  const tail = polar(c, c, R * 0.6, 0);
+
+  const needleAngle = useRef(new Animated.Value(angle ?? DIAL_START)).current;
+  useEffect(() => {
+    if (angle === null) return;
+    const move = Animated.timing(needleAngle, {
+      toValue: angle,
+      duration: NEEDLE_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    move.start();
+    return () => move.stop();
+  }, [angle, needleAngle]);
+  const rotate = needleAngle.interpolate({
+    inputRange: [-360, 360],
+    outputRange: ['-360deg', '360deg'],
+  });
 
   // One VoiceOver item per dial ("Coolant 210 °F caution"), not four.
   const a11yLabel = [title, value, unit, status.toLowerCase()].filter(Boolean).join(' ');
@@ -125,15 +151,30 @@ export function DialGauge({
                   </SvgText>
                 );
               })}
-              {tip && tail && (
-                <Line
-                  x1={tail.x} y1={tail.y} x2={tip.x} y2={tip.y}
-                  stroke={colors.textPrimary}
-                  strokeWidth={needleW}
-                  strokeLinecap="round"
-                />
-              )}
             </Svg>
+
+            {angle !== null && (
+              <Animated.View
+                style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}
+                pointerEvents="none"
+              >
+                <Svg width={d} height={d}>
+                  {/* Dark edge so the needle reads over the red band too. */}
+                  <Line
+                    x1={tail.x} y1={tail.y} x2={tip.x} y2={tip.y}
+                    stroke="rgba(0, 0, 0, 0.55)"
+                    strokeWidth={needleW + 2}
+                    strokeLinecap="round"
+                  />
+                  <Line
+                    x1={tail.x} y1={tail.y} x2={tip.x} y2={tip.y}
+                    stroke={colors.needle}
+                    strokeWidth={needleW}
+                    strokeLinecap="round"
+                  />
+                </Svg>
+              </Animated.View>
+            )}
 
             {/* Value, unit and status, centred inside the arc. */}
             <View style={[styles.centre, { paddingHorizontal: d * (showLabels ? 0.27 : 0.2) }]} pointerEvents="none">

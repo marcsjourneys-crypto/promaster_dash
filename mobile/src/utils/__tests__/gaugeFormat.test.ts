@@ -111,6 +111,12 @@ describe('displayGaugeValues', () => {
     expect(v.warn).toBeNull();
   });
 
+  it('speed prefers the van (OBD) over GPS, falling back to GPS', () => {
+    expect(displayGaugeValues('speed', { ...store, obdSpeedMph: 0 }, IMP, NO_DISC).rawValue).toBe(0);
+    expect(displayGaugeValues('speed', { ...store, obdSpeedMph: 61.6 }, IMP, NO_DISC).value).toBe('62');
+    expect(displayGaugeValues('speed', { ...store, obdSpeedMph: null }, IMP, NO_DISC).rawValue).toBe(50);
+  });
+
   it('speed tops out at a round 100 mph in imperial', () => {
     expect(displayGaugeValues('speed', store, IMP, NO_DISC).max).toBe(100);
   });

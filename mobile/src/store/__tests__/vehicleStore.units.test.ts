@@ -16,6 +16,9 @@ function reset() {
     alertMessage: null,
     alertPriority: 'none',
     alertHistory: [],
+    engineRunningSince: null,
+    voltLowSince: null,
+    testAlertUntil: null,
     tempUnit: 'F',
   });
 }
@@ -50,7 +53,8 @@ it('fires on the same °F thresholds regardless of display unit', () => {
 
 it('leaves non-temperature alerts untouched', () => {
   useVehicleStore.getState().setTempUnit('C');
-  useVehicleStore.setState({ voltageV: 11.5 });
+  // A low voltage has to hold for a few seconds before it alerts.
+  useVehicleStore.setState({ voltageV: 11.5, voltLowSince: Date.now() / 1000 - 60 });
   useVehicleStore.getState().computeAlert();
   expect(useVehicleStore.getState().alertMessage).toBe('Battery low: 11.5V');
 });

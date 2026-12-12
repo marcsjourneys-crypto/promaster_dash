@@ -28,6 +28,10 @@ export const colors = {
   segWarn: 'rgba(230, 120, 25, 0.92)',
   segCrit: 'rgba(180, 35, 25, 0.94)',
 
+  // Dial needle: safety orange, so it stands out from the cream ticks and
+  // numbers (Kip: an all-white dial was hard to read at a glance).
+  needle: 'rgb(255, 104, 32)',
+
   // Trip
   tripGreen: 'rgba(100, 220, 140, 0.98)',
   tripBorder: 'rgba(100, 200, 150, 0.33)',

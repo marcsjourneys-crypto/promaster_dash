@@ -137,7 +137,12 @@ export function displayGaugeValues(
   discovery: Mode01Discovery,
 ): DisplayGaugeValues {
   if (id === 'speed') {
-    const mph = readings.speedMph ?? null;
+    // The van's own speed (OBD 010D) when connected: it reads 0 the moment
+    // the wheels stop. GPS speed lags and can hold the last value at a stop
+    // (Kip, 2026-12-12), so it is only the fallback without the dongle.
+    const obd = readings.obdSpeedMph;
+    const mph = (obd !== null && obd !== undefined && Number.isFinite(obd) ? Math.round(obd) : null)
+      ?? readings.speedMph ?? null;
     return {
       title: gaugeLabel(id),
       value: units.speed(mph),

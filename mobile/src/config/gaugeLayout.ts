@@ -47,6 +47,12 @@ export interface GaugePage {
 
 export interface GaugeSetup {
   pages: GaugePage[];
+  /**
+   * The slots last used in each layout, so switching 6 -> 2 -> 6 brings the
+   * six back instead of keeping only the first two (Kip, 2026-12-12). Only the
+   * page's current layout is drawn and polled; these are just remembered.
+   */
+  byLayout?: Partial<Record<LayoutId, (GaugeId | null)[]>>;
 }
 
 /** Bar or dial, for the whole gauge screen. Per-gauge style is deferred. */
@@ -107,7 +113,17 @@ export function normalizeSetup(raw: unknown): GaugeSetup {
   if (!first || typeof first !== 'object') return DEFAULT_GAUGE_SETUP;
   const layout = isLayoutId(first.layout) ? first.layout : '6';
   const slots = fitSlots(layout, Array.isArray(first.slots) ? first.slots : []);
-  return { pages: [{ layout, slots }] };
+  const out: GaugeSetup = { pages: [{ layout, slots }] };
+  const rawBy = (raw as GaugeSetup).byLayout;
+  if (rawBy && typeof rawBy === 'object') {
+    const byLayout: Partial<Record<LayoutId, (GaugeId | null)[]>> = {};
+    for (const id of LAYOUT_IDS) {
+      const saved = (rawBy as Record<string, unknown>)[id];
+      if (Array.isArray(saved)) byLayout[id] = fitSlots(id, saved);
+    }
+    if (Object.keys(byLayout).length > 0) out.byLayout = byLayout;
+  }
+  return out;
 }
 
 /**
@@ -123,10 +139,29 @@ export function setupFromEnabledPids(enabledPids: unknown): GaugeSetup {
   return { pages: [{ layout: '6', slots: fitSlots('6', ['speed', 'rpm', ...picked]) }] };
 }
 
-/** Switch layout keeping gauges in order: shrinking keeps the first N. */
+/**
+ * Switch layout. The layout being left is remembered; a layout used before
+ * comes back exactly as it was. One never used starts from the current
+ * gauges in order (shrinking keeps the first N), topped up from the gauges
+ * remembered for other layouts.
+ */
 export function changeLayout(setup: GaugeSetup, layout: LayoutId): GaugeSetup {
   const [page, ...rest] = setup.pages;
-  return { pages: [{ layout, slots: fitSlots(layout, page.slots) }, ...rest] };
+  if (layout === page.layout) return setup;
+  const byLayout = { ...setup.byLayout, [page.layout]: page.slots };
+  const remembered = setup.byLayout?.[layout];
+  let slots: (GaugeId | null)[];
+  if (remembered) {
+    slots = fitSlots(layout, remembered);
+  } else {
+    // Current gauges first, then others remembered (biggest layouts first).
+    const pool: GaugeId[] = page.slots.filter((s): s is GaugeId => s !== null);
+    for (const id of [...LAYOUT_IDS].reverse()) {
+      for (const g of byLayout[id] ?? []) if (g !== null && !pool.includes(g)) pool.push(g);
+    }
+    slots = fitSlots(layout, pool);
+  }
+  return { pages: [{ layout, slots }, ...rest], byLayout };
 }
 
 /** Put `id` (or nothing) in slot `index`. A gauge already on the page moves. */
@@ -135,7 +170,7 @@ export function setSlot(setup: GaugeSetup, index: number, id: GaugeId | null): G
   if (index < 0 || index >= page.slots.length) return setup;
   const slots = page.slots.map((s) => (id !== null && s === id ? null : s));
   slots[index] = id;
-  return { pages: [{ ...page, slots }, ...rest] };
+  return { ...setup, pages: [{ ...page, slots }, ...rest] };
 }
 
 /**

@@ -75,10 +75,11 @@ export async function loadTransCandidate(): Promise<TransTempCandidate | null> {
 }
 
 // Always-polled intervals (ms)
-// RPM is relaxed to 2s: the van's own dash shows RPM, and in-app it only feeds
-// the numeric readout and the oil-pressure alert gate (rpm > 800). At 500ms it
-// consumed roughly a third of the BLE bus.
-const INTERVAL_RPM = 2000;
+// RPM at 1s: it drives the gauge and tells engine running from key-on-engine-
+// off for the alerts. At 500ms it took roughly a third of the BLE bus; at 2s
+// the gauge felt choppy (Kip, 2026-12-12). The dial needle glides between
+// readings, so 1s reads as smooth motion.
+const INTERVAL_RPM = 1000;
 const INTERVAL_SPEED = 1000;
 const INTERVAL_DTC = 15000;
 
@@ -112,6 +113,30 @@ let lockedProtocol = '0';
 
 // Enabled PIDs (set from settings before polling starts)
 let enabledPidIds: Set<string> = new Set();
+
+/**
+ * Failed reads in a row before a reading is cleared to "no data". A gauge
+ * used to keep its last value forever when the van stopped answering (key
+ * off, a PID dropping out), and a stale RPM made the engine look running.
+ * Three misses lets a single garbled reply pass without a flicker.
+ */
+const STALE_AFTER_MISSES = 3;
+const missCount: Partial<Record<keyof OBDData, number>> = {};
+
+/** Store a reading, or count a miss and clear the reading once it is stale. */
+function storeReading(key: keyof OBDData, value: number | null): void {
+  if (value !== null) {
+    missCount[key] = 0;
+    useVehicleStore.getState().updateOBD({ [key]: value } as Partial<OBDData>);
+    return;
+  }
+  const n = (missCount[key] ?? 0) + 1;
+  missCount[key] = n;
+  if (n === STALE_AFTER_MISSES) {
+    dlog(`OBD: ${key} no data ${n}x in a row — clearing the reading`);
+    useVehicleStore.getState().updateOBD({ [key]: null } as Partial<OBDData>);
+  }
+}
 
 // Stale-response detection for coolant
 let lastCoolantRaw = '';
@@ -510,19 +535,13 @@ async function executePoll(id: string): Promise<void> {
 async function pollRPM(): Promise<void> {
   const resp = await sendCommand('010C', 2000);
   const bytes = parseMode01(resp, '0C');
-  if (bytes && bytes.length >= 2) {
-    const rpm = bytesToRPM(bytes);
-    useVehicleStore.getState().updateOBD({ rpm });
-  }
+  storeReading('rpm', bytes && bytes.length >= 2 ? bytesToRPM(bytes) : null);
 }
 
 async function pollSpeed(): Promise<void> {
   const resp = await sendCommand('010D', 2000);
   const bytes = parseMode01(resp, '0D');
-  if (bytes && bytes.length >= 1) {
-    const speed = obdSpeedToMph(bytes);
-    useVehicleStore.getState().updateOBD({ obdSpeedMph: speed });
-  }
+  storeReading('obdSpeedMph', bytes && bytes.length >= 1 ? obdSpeedToMph(bytes) : null);
 }
 
 // Track last two DTC results for debounce (only report when 2 consecutive polls agree)
@@ -587,9 +606,10 @@ async function pollCoolant(): Promise<void> {
       coolantSameCount = 0;
       lastCoolantRaw = resp;
     }
-    useVehicleStore.getState().updateOBD({ coolantF: tempF });
+    storeReading('coolantF', tempF);
   } else {
     dlog(`OBD: Coolant parse FAILED for raw: "${resp}"`);
+    storeReading('coolantF', null);
   }
 
   // Reset header + flush only when we changed it (11-bit ECM targeting above).
@@ -729,9 +749,10 @@ async function pollMode01Pid(id: string): Promise<void> {
     const value = conv.convert(bytes);
     const hexBytes = bytes.slice(0, conv.minBytes).map(b => '0x' + b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
     dlog(`OBD: ${id} bytes=[${hexBytes}] → ${value.toFixed(1)}`);
-    useVehicleStore.getState().updateOBD({ [conv.storeKey]: value } as Partial<OBDData>);
+    storeReading(conv.storeKey, value);
   } else {
     dlog(`OBD: ${id} parse FAILED for raw: "${resp}"`);
+    storeReading(conv.storeKey, null);
   }
 
   // Reset header + flush only when we changed it (11-bit ECM targeting above).
@@ -785,9 +806,10 @@ async function pollMode22Pid(primaryId: string): Promise<void> {
     if (bytes && bytes.length >= c.minBytes) {
       const value = c.convert(bytes);
       dlog(`OBD: ${id} = ${value.toFixed(1)}`);
-      useVehicleStore.getState().updateOBD({ [c.storeKey]: value } as Partial<OBDData>);
+      storeReading(c.storeKey, value);
     } else {
       dlog(`OBD: ${id} parse FAILED for raw: "${resp}"`);
+      storeReading(c.storeKey, null);
     }
 
     // Re-arm the piggybacked PID's schedule slot; the loop re-arms the primary.

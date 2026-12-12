@@ -176,7 +176,13 @@ export default function App() {
             />
           )}
           {screen === 'alerts' && (
-            <AlertHistoryScreen onBack={handleBack} />
+            <AlertHistoryScreen
+              onBack={handleBack}
+              onTestAlert={() => {
+                useVehicleStore.getState().startTestAlert();
+                handleNavigate('dashboard');
+              }}
+            />
           )}
           {screen === 'debug' && (
             <DebugLogScreen onBack={handleBack} />

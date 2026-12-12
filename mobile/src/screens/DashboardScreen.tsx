@@ -155,13 +155,13 @@ export function DashboardScreen({
         </Pressable>
         {/* HUD replaced the settings gear here; Settings is on the Home screen. */}
         <Pressable
-          style={styles.iconBtn}
+          style={styles.hudBtn}
           onPress={() => { if (!editing) setHud(true); }}
           accessibilityRole="button"
           accessibilityLabel="HUD mode"
           accessibilityHint="Flips the gauges to read in the windshield. Tap anywhere to exit."
         >
-          <Text style={styles.iconBtnText}>HUD</Text>
+          <Text style={styles.hudBtnText}>HUD</Text>
         </Pressable>
       </View>
 
@@ -240,13 +240,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  iconBtn: {
+  // Same 44pt height and amber frame as the edit button (Kip: the small HUD
+  // pill was hard to hit). A little wider for the three letters; pushed to
+  // the right edge so it lines up under Edit.
+  hudBtn: {
     backgroundColor: colors.bgPill,
-    borderWidth: 1,
-    borderColor: colors.amberBorder,
+    borderWidth: 2,
+    borderColor: colors.amber,
     borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    minWidth: 56,
+    height: 44,
+    paddingHorizontal: 8,
+    marginLeft: 'auto',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   // Fixed 44pt square: Apple's minimum touch target, and no wider, because this
   // row does not wrap and its children do not shrink.
@@ -272,10 +279,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBtnText: {
-    color: colors.textPrimary,
-    fontSize: 12,
-    fontWeight: '800',
+  hudBtnText: {
+    color: colors.amber,
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 1,
   },
 
   // ---- Trip bar ----

@@ -106,9 +106,52 @@ describe('changeLayout', () => {
     });
   });
 
-  it('growing appends empty slots', () => {
+  it('going back to a layout restores it exactly (6 -> 2 -> 6)', () => {
     const two = changeLayout(six, '2');
-    expect(page(changeLayout(two, '4')).slots).toEqual(['speed', 'rpm', null, null]);
+    expect(page(two).slots).toEqual(['speed', 'rpm']);
+    expect(page(changeLayout(two, '6'))).toEqual(page(six));
+  });
+
+  it('each layout keeps its own gauges', () => {
+    let s = changeLayout(six, '2');
+    s = setSlot(s, 1, 'fuelLevelPct');            // 2-up: speed, fuel
+    s = changeLayout(s, '6');                      // the six come back untouched
+    expect(page(s)).toEqual(page(six));
+    s = changeLayout(s, '2');                      // and so does the 2-up edit
+    expect(page(s).slots).toEqual(['speed', 'fuelLevelPct']);
+  });
+
+  it('a layout never used tops up from the remembered gauges', () => {
+    const two = changeLayout(six, '2');
+    expect(page(changeLayout(two, '4')).slots).toEqual(['speed', 'rpm', 'transF', 'coolantF']);
+  });
+
+  it('a layout never used, with nothing remembered, pads with empty slots', () => {
+    const s = { pages: [{ layout: '2' as const, slots: ['speed', 'rpm'] }] };
+    expect(page(changeLayout(s, '4')).slots).toEqual(['speed', 'rpm', null, null]);
+  });
+
+  it('switching to the current layout changes nothing', () => {
+    expect(changeLayout(six, '6')).toBe(six);
+  });
+
+  it('only the current layout is polled', () => {
+    const two = changeLayout(six, '2');
+    expect(pollPidIds(two)).not.toContain('oilPressurePsi');
+  });
+
+  it('survives a save and reload', () => {
+    const two = changeLayout(six, '2');
+    const reloaded = normalizeSetup(JSON.parse(JSON.stringify(two)));
+    expect(page(changeLayout(reloaded, '6'))).toEqual(page(six));
+  });
+
+  it('normalizeSetup repairs remembered layouts and drops junk', () => {
+    const s = normalizeSetup({
+      pages: [{ layout: '2', slots: ['speed', 'rpm'] }],
+      byLayout: { '4': ['transF', 'transF', 'bogus'], '9': ['speed'], constructor: ['x'] },
+    });
+    expect(s.byLayout).toEqual({ '4': ['transF', null, null, null] });
   });
 
   it('does not mutate its input', () => {

@@ -8,6 +8,8 @@ import type { EventRecord } from '../models/types';
 
 interface AlertHistoryScreenProps {
   onBack: () => void;
+  /** Shows a sample alert on the Gauges screen (Kip: let users see one before it's real). */
+  onTestAlert?: () => void;
 }
 
 function formatTime(ts: number): string {
@@ -37,7 +39,7 @@ function AlertItem({ event }: { event: EventRecord }) {
   );
 }
 
-export function AlertHistoryScreen({ onBack }: AlertHistoryScreenProps) {
+export function AlertHistoryScreen({ onBack, onTestAlert }: AlertHistoryScreenProps) {
   const alertHistory = useVehicleStore((s) => s.alertHistory);
 
   return (
@@ -49,6 +51,19 @@ export function AlertHistoryScreen({ onBack }: AlertHistoryScreenProps) {
         <Text style={styles.title}>ALERT HISTORY</Text>
         <Text style={styles.count}>{alertHistory.length}</Text>
       </View>
+
+      {onTestAlert && (
+        <Pressable
+          style={({ pressed }) => [styles.testBtn, pressed && { opacity: 0.7 }]}
+          onPress={onTestAlert}
+          accessibilityRole="button"
+          accessibilityLabel="Test alert"
+          accessibilityHint="Opens the gauges and shows a sample alert banner for a few seconds"
+        >
+          <Text style={styles.testBtnText}>TEST ALERT</Text>
+          <Text style={styles.testBtnSub}>See what an alert looks like on the gauges</Text>
+        </Pressable>
+      )}
 
       <FlatList
         data={alertHistory}
@@ -84,6 +99,18 @@ const styles = StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: fonts.sizeLg, fontWeight: '900', letterSpacing: 1, flex: 1 },
   count: { color: colors.textMuted, fontSize: fonts.sizeSm, fontWeight: '700' },
   list: { paddingHorizontal: 12, paddingBottom: 24 },
+  testBtn: {
+    marginHorizontal: 12,
+    marginBottom: 10,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.amber,
+    backgroundColor: colors.bgPill,
+    alignItems: 'center',
+  },
+  testBtnText: { color: colors.amber, fontSize: fonts.sizeMd, fontWeight: '900', letterSpacing: 1 },
+  testBtnSub: { color: colors.textMuted, fontSize: fonts.sizeXs, fontWeight: '700', marginTop: 2 },
   alertCard: {
     backgroundColor: colors.bgCard,
     borderRadius: 8,
