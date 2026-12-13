@@ -8,7 +8,6 @@ import type { GPSData } from '../models/types';
 import { mpsToMph, metersToFeet } from '../utils/geo';
 import { dlog } from './debugLog';
 
-const LOCATION_TASK_NAME = 'background-location-task';
 const GRADE_HISTORY_SIZE = 15;
 
 // Elevation history for grade computation
@@ -70,10 +69,8 @@ export async function requestPermissions(): Promise<boolean> {
     return false;
   }
 
-  const { status: background } =
-    await Location.requestBackgroundPermissionsAsync();
-  dlog(`GPS: permissions ok (foreground=${foreground}, background=${background})`);
-  // Background is optional for now — foreground works for active use
+  // Foreground only: GPS feeds the live dashboard, nothing records in the background.
+  dlog(`GPS: permissions ok (foreground=${foreground})`);
   return true;
 }
 

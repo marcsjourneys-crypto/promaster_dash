@@ -16,11 +16,9 @@
       "buildNumber": "4",
       "bundleIdentifier": "com.promasterdash.app",
       "infoPlist": {
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "ProMaster Dash uses your location to track trips and display speed, heading, and elevation.",
         "NSLocationWhenInUseUsageDescription": "ProMaster Dash uses your location to display speed, heading, and elevation.",
         "NSBluetoothAlwaysUsageDescription": "ProMaster Dash connects to your VLinker OBD2 adapter via Bluetooth to read vehicle data.",
         "UIBackgroundModes": [
-          "location",
           "bluetooth-central"
         ],
         "ITSAppUsesNonExemptEncryption": false
@@ -37,7 +35,6 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
         "BLUETOOTH",
         "BLUETOOTH_ADMIN",
         "BLUETOOTH_CONNECT"
@@ -57,12 +54,13 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "ProMaster Dash uses your location to track trips and display speed, heading, and elevation.",
-          "isIosBackgroundLocationEnabled": true
+          "locationWhenInUsePermission": "ProMaster Dash uses your location to display speed, heading, and elevation.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
-      "expo-sqlite",
-      "@maplibre/maplibre-react-native"
+      "expo-sqlite"
     ],
     "extra": {
       "eas": {

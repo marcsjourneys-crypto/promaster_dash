@@ -3,7 +3,6 @@ import { Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { AppSplash } from './src/screens/AppSplash';
 import { DashboardScreen } from './src/screens/DashboardScreen';
-import { TripsScreen } from './src/screens/TripsScreen';
 import { BLEScreen } from './src/screens/BLEScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { AlertHistoryScreen } from './src/screens/AlertHistoryScreen';
@@ -15,12 +14,11 @@ import { setEnabledPids } from './src/services/obdService';
 import { seedDefaultSchedule, getScheduleWithStatus } from './src/services/maintenanceService';
 import { MaintenanceScreen } from './src/screens/MaintenanceScreen';
 import { CodesScreen } from './src/screens/CodesScreen';
-import { initDatabase, seedDemoTrips, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
-import { restoreTrip, tickWatchdog } from './src/services/tripManager';
+import { initDatabase, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
 import { makeUnits } from './src/utils/units';
 import { useVehicleStore } from './src/store/vehicleStore';
 
-type Screen = 'dashboard' | 'trips' | 'ble' | 'settings' | 'alerts' | 'debug' | 'maintenance' | 'codes';
+type Screen = 'dashboard' | 'ble' | 'settings' | 'alerts' | 'debug' | 'maintenance' | 'codes';
 
 let reminderShown = false;
 
@@ -36,14 +34,9 @@ export default function App() {
 
   // Load settings and DB on startup; coordinate for maintenance reminder
   useEffect(() => {
-    let watchdogTimer: ReturnType<typeof setInterval> | null = null;
-
     async function startup() {
       const [dbResult, settingsResult] = await Promise.allSettled([
-        initDatabase().then(async (ok) => {
-          if (ok) await restoreTrip().catch(() => {});
-          return ok;
-        }),
+        initDatabase(),
         loadSettings(),
       ]);
 
@@ -76,25 +69,20 @@ export default function App() {
           } catch {}
         }
       }
-
-      watchdogTimer = setInterval(tickWatchdog, 60_000);
     }
 
     startup();
-
-    return () => {
-      if (watchdogTimer) clearInterval(watchdogTimer);
-    };
   }, []);
 
   // Seed demo data when demo mode activates; clear it when switching back to live.
-  // demoSeeded ref tracks whether seeding actually ran (seed functions no-op if real
-  // data exists) so we never accidentally wipe real trips on a live→demo→live cycle.
+  // demoSeeded ref tracks whether seeding actually ran (the seed no-ops if real
+  // data exists) so we never accidentally wipe a real maintenance log on a
+  // live→demo→live cycle.
   useEffect(() => {
     if (!dbReady) return;
     if (!liveMode) {
-      Promise.all([seedDemoTrips(), seedDemoMaintenance()])
-        .then(([t, m]) => { if (t || m) demoSeeded.current = true; })
+      seedDemoMaintenance()
+        .then((seeded) => { if (seeded) demoSeeded.current = true; })
         .catch(() => {});
     } else if (demoSeeded.current) {
       demoSeeded.current = false;
@@ -168,9 +156,6 @@ export default function App() {
               focusActive={settings.focusActive}
               onSetFocusActive={handleSetFocusActive}
             />
-          )}
-          {screen === 'trips' && (
-            <TripsScreen onBack={() => setScreen('dashboard')} units={units} />
           )}
           {screen === 'ble' && (
             <BLEScreen onBack={() => setScreen('dashboard')} />

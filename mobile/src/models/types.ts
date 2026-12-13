@@ -1,4 +1,4 @@
-/** Data transfer objects for GPS, logging, and trip tracking. */
+/** Data transfer objects for GPS and alerts. */
 
 export interface GPSData {
   lat: number | null;
@@ -11,43 +11,13 @@ export interface GPSData {
   timestamp: number; // Unix timestamp (ms)
 }
 
-export interface BreadcrumbRecord {
-  tripId: number;
-  ts: number;
-  lat: number;
-  lon: number;
-  elevationFt: number | null;
-  speedMph: number | null;
-  headingDeg: number | null;
-  transF: number | null;
-  coolantF: number | null;
-  voltageV: number | null;
-  gradePct: number | null;
-  obdSpeedMph: number | null;
-}
-
 export interface EventRecord {
   ts: number;
-  eventType: 'alert' | 'dtc' | 'trip_start' | 'trip_end';
+  eventType: 'alert' | 'dtc';
   severity: 'info' | 'warning' | 'critical';
   message: string;
-  tripId: number | null;
   lat: number | null;
   lon: number | null;
-}
-
-export interface TripRow {
-  id: number;
-  startTs: number;
-  endTs: number | null;
-  distanceMi: number;
-  durationSecs: number;
-  maxTransF: number | null;
-  maxCoolantF: number | null;
-  transWarnSecs: number;
-  coolantWarnSecs: number;
-  avgSpeedMph: number;
-  name?: string | null;
 }
 
 /** Threshold constants for gauges and alerts. */

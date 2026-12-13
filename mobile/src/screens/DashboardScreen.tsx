@@ -12,7 +12,6 @@ import { useMockData } from '../hooks/useMockData';
 import { useGPS } from '../hooks/useGPS';
 import { colors, fonts } from '../config/theme';
 import { getSortedPids, isFuelTrimSupported } from '../config/pidRegistry';
-import { forceEndTrip } from '../services/tripManager';
 import { IMPERIAL_UNITS, type Units } from '../utils/units';
 import { gaugeCardProps } from '../utils/gaugeFormat';
 import { resolveFocusGauges } from '../utils/focusLayout';
@@ -21,16 +20,6 @@ import { FocusView } from '../components/FocusView';
 function cardinal(deg: number): string {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   return dirs[Math.floor((deg + 22.5) / 45) % 8];
-}
-
-function formatTripTime(startTs: number | null): string {
-  if (!startTs) return '--:--:--';
-  const elapsed = Math.floor(Date.now() / 1000 - startTs);
-  if (elapsed < 0) return '00:00:00';
-  const h = Math.floor(elapsed / 3600);
-  const m = Math.floor((elapsed % 3600) / 60);
-  const s = elapsed % 60;
-  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
 interface DashboardScreenProps {
@@ -60,18 +49,10 @@ export function DashboardScreen({
   const {
     rpm, speedMph,
     headingDeg, elevationFt, gradePct, climbing,
-    tripActive, tripStartTs, tripDistanceMi,
     alertMessage, alertPriority,
     bleConnected,
     supportedMode01Pids, mode01DiscoveryDone,
   } = store;
-
-  // Force re-render for trip timer
-  const [, setTick] = React.useState(0);
-  React.useEffect(() => {
-    const timer = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const focusGauges = React.useMemo(
     () => resolveFocusGauges(
@@ -131,7 +112,6 @@ export function DashboardScreen({
     <SafeAreaView style={styles.container}>
       {/* ---- Top status bar ---- */}
       <View style={styles.statusBar}>
-        <StatusPill label="TRIP" value={tripActive ? formatTripTime(tripStartTs) : '--:--:--'} />
         <StatusPill label="" value={headingStr} large />
         {/*
           Focus toggle lives here, not on the second bar: that row already
@@ -160,21 +140,6 @@ export function DashboardScreen({
 
       {/* ---- Alert Banner ---- */}
       <AlertBanner message={alertMessage} priority={alertPriority} onPress={() => onNavigate?.('alerts')} />
-
-      {/* ---- Live Trip Bar ---- */}
-      {tripActive && (
-        <View style={styles.tripBar}>
-          <Text style={styles.tripLabel}>TRIP</Text>
-          <Text style={styles.tripStat}>
-            {units.distance(tripDistanceMi)} {units.distanceLabel}
-          </Text>
-          <Text style={styles.tripSep}>|</Text>
-          <Text style={styles.tripStat}>{formatTripTime(tripStartTs)}</Text>
-          <Pressable style={styles.tripEndBtn} onPress={() => forceEndTrip()}>
-            <Text style={styles.tripEndBtnText}>END</Text>
-          </Pressable>
-        </View>
-      )}
 
       {/* ---- Speed hero ---- */}
       <View style={styles.speedHero}>
@@ -205,9 +170,6 @@ export function DashboardScreen({
 
       {/* ---- Bottom action buttons ---- */}
       <View style={styles.actionRow}>
-        <Pressable style={styles.actionBtn} onPress={() => onNavigate?.('trips')}>
-          <Text style={styles.actionBtnText}>TRIPS</Text>
-        </Pressable>
         <Pressable style={styles.actionBtn} onPress={() => onNavigate?.('codes')}>
           <Text style={styles.actionBtnText}>SCAN CODES</Text>
         </Pressable>
@@ -279,49 +241,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: 12,
     fontWeight: '800',
-  },
-
-  // ---- Trip bar ----
-  tripBar: {
-    backgroundColor: colors.bgTrip,
-    borderWidth: 1,
-    borderColor: colors.tripBorder,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 4,
-  },
-  tripLabel: {
-    color: colors.tripLabel,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  tripStat: {
-    color: colors.textPrimary,
-    fontSize: fonts.sizeSm,
-    fontWeight: '800',
-  },
-  tripSep: {
-    color: colors.tripLabel,
-    fontSize: fonts.sizeSm,
-  },
-  tripEndBtn: {
-    marginLeft: 'auto',
-    paddingVertical: 2,
-    paddingHorizontal: 10,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(180, 35, 25, 0.6)',
-  },
-  tripEndBtnText: {
-    color: 'rgba(200, 50, 35, 0.9)',
-    fontSize: fonts.sizeXs,
-    fontWeight: '900',
-    letterSpacing: 1,
   },
 
   // ---- Speed hero ----

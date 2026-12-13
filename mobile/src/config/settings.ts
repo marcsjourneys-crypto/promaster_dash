@@ -35,11 +35,6 @@ export interface Settings {
   // Fuel trim threshold (%, absolute value)
   fuelTrimWarnPct: number;
 
-  // Trip detection
-  tripStartSpeedMph: number;
-  tripStopTimeoutMin: number;
-  breadcrumbIntervalSec: number;
-
   // Display
   startNightMode: boolean;
   tempUnit: TempUnit;
@@ -48,9 +43,6 @@ export interface Settings {
   // Focus mode — up to 3 gauges rendered full-screen
   focusPids: string[];
   focusActive: boolean;
-
-  // Data management
-  dataRetentionDays: number;
 
   // Enabled gauges (PID ids from pidRegistry)
   enabledPids: string[];
@@ -77,15 +69,11 @@ export const DEFAULT_SETTINGS: Settings = {
   intakeAirWarnF: 160,
   intakeAirCritF: 200,
   fuelTrimWarnPct: 10,
-  tripStartSpeedMph: 5,
-  tripStopTimeoutMin: 5,
-  breadcrumbIntervalSec: 5,
   startNightMode: false,
   tempUnit: 'F',
   speedUnit: 'mph',
   focusPids: [],
   focusActive: false,
-  dataRetentionDays: 365,
   enabledPids: getDefaultEnabledPids(),
   severeDuty: false,
   maintenanceWizardComplete: false,
@@ -118,7 +106,3 @@ export async function saveSettings(settings: Settings): Promise<boolean> {
   }
 }
 
-/** Get stop timeout in seconds. */
-export function tripStopTimeoutSecs(settings: Settings): number {
-  return settings.tripStopTimeoutMin * 60;
-}
