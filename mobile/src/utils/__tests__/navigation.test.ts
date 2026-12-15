@@ -4,7 +4,7 @@ import { pushScreen, popScreen, HOME } from '../navigation';
 
 describe('pushScreen', () => {
   it('opens a tile screen on top of home', () => {
-    expect(pushScreen([HOME], 'trips')).toEqual([HOME, 'trips']);
+    expect(pushScreen([HOME], 'codes')).toEqual([HOME, 'codes']);
   });
 
   it('opening home resets the stack', () => {

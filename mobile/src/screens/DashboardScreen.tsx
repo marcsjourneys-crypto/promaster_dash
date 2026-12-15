@@ -8,7 +8,6 @@ import { useVehicleStore } from '../store/vehicleStore';
 import { AlertBanner } from '../components/AlertBanner';
 import { StatusPill } from '../components/StatusPill';
 import { colors, fonts } from '../config/theme';
-import { forceEndTrip } from '../services/tripManager';
 import { IMPERIAL_UNITS, type Units } from '../utils/units';
 import type { GaugeReadings } from '../utils/gaugeFormat';
 import { GaugeLayout } from '../components/GaugeLayout';
@@ -21,16 +20,6 @@ import type { Screen } from '../utils/navigation';
 function cardinal(deg: number): string {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   return dirs[Math.floor((deg + 22.5) / 45) % 8];
-}
-
-function formatTripTime(startTs: number | null): string {
-  if (!startTs) return '--:--:--';
-  const elapsed = Math.floor(Date.now() / 1000 - startTs);
-  if (elapsed < 0) return '00:00:00';
-  const h = Math.floor(elapsed / 3600);
-  const m = Math.floor((elapsed % 3600) / 60);
-  const s = elapsed % 60;
-  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
 interface DashboardScreenProps {
@@ -56,7 +45,6 @@ export function DashboardScreen({
   const store = useVehicleStore();
   const {
     headingDeg, elevationFt, gradePct, climbing,
-    tripActive, tripStartTs, tripDistanceMi,
     alertMessage, alertPriority,
     bleConnected,
     supportedMode01Pids, mode01DiscoveryDone,
@@ -80,13 +68,6 @@ export function DashboardScreen({
   const shownStyle = draft?.style ?? gaugeStyle;
   const page = shownSetup.pages[0];
   const discovery = { supported: supportedMode01Pids, done: mode01DiscoveryDone };
-
-  // Force re-render for trip timer
-  const [, setTick] = React.useState(0);
-  React.useEffect(() => {
-    const timer = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const headingStr =
     headingDeg !== null
@@ -128,7 +109,6 @@ export function DashboardScreen({
         >
           <MaterialCommunityIcons name="home-outline" size={24} color={colors.textPrimary} />
         </Pressable>
-        <StatusPill label="TRIP" value={tripActive ? formatTripTime(tripStartTs) : '--:--:--'} />
         <StatusPill label="" value={headingStr} large />
         {/*
           Edit lives here, not on the second bar: that row already carries
@@ -167,21 +147,6 @@ export function DashboardScreen({
 
       {/* ---- Alert Banner ---- */}
       <AlertBanner message={alertMessage} priority={alertPriority} onPress={() => go('alerts')} />
-
-      {/* ---- Live Trip Bar ---- */}
-      {tripActive && (
-        <View style={styles.tripBar}>
-          <Text style={styles.tripLabel}>TRIP</Text>
-          <Text style={styles.tripStat}>
-            {units.distance(tripDistanceMi)} {units.distanceLabel}
-          </Text>
-          <Text style={styles.tripSep}>|</Text>
-          <Text style={styles.tripStat}>{formatTripTime(tripStartTs)}</Text>
-          <Pressable style={styles.tripEndBtn} onPress={() => forceEndTrip()}>
-            <Text style={styles.tripEndBtnText}>END</Text>
-          </Pressable>
-        </View>
-      )}
 
       {/* ---- Gauge layout (edit mode: strip above, slots tappable) ---- */}
       {editing && (
@@ -282,49 +247,6 @@ const styles = StyleSheet.create({
   hudBtnText: {
     color: colors.amber,
     fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-
-  // ---- Trip bar ----
-  tripBar: {
-    backgroundColor: colors.bgTrip,
-    borderWidth: 1,
-    borderColor: colors.tripBorder,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 4,
-  },
-  tripLabel: {
-    color: colors.tripLabel,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  tripStat: {
-    color: colors.textPrimary,
-    fontSize: fonts.sizeSm,
-    fontWeight: '800',
-  },
-  tripSep: {
-    color: colors.tripLabel,
-    fontSize: fonts.sizeSm,
-  },
-  tripEndBtn: {
-    marginLeft: 'auto',
-    paddingVertical: 2,
-    paddingHorizontal: 10,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(180, 35, 25, 0.6)',
-  },
-  tripEndBtnText: {
-    color: 'rgba(200, 50, 35, 0.9)',
-    fontSize: fonts.sizeXs,
     fontWeight: '900',
     letterSpacing: 1,
   },

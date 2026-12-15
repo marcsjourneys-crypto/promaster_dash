@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { StatusBar } from 'expo-status-bar';
 import { AppSplash } from './src/screens/AppSplash';
 import { DashboardScreen } from './src/screens/DashboardScreen';
-import { TripsScreen } from './src/screens/TripsScreen';
 import { BLEScreen } from './src/screens/BLEScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { AlertHistoryScreen } from './src/screens/AlertHistoryScreen';
@@ -16,8 +15,7 @@ import { MaintenanceScreen } from './src/screens/MaintenanceScreen';
 import { CodesScreen } from './src/screens/CodesScreen';
 import { ShopFinderScreen } from './src/screens/ShopFinderScreen';
 import { VideoLibraryScreen } from './src/screens/VideoLibraryScreen';
-import { initDatabase, seedDemoTrips, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
-import { restoreTrip, tickWatchdog } from './src/services/tripManager';
+import { initDatabase, seedDemoMaintenance, clearDemoData } from './src/services/loggingService';
 import { makeUnits } from './src/utils/units';
 import { useVehicleStore } from './src/store/vehicleStore';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -39,14 +37,9 @@ export default function App() {
 
   // Load settings and DB on startup
   useEffect(() => {
-    let watchdogTimer: ReturnType<typeof setInterval> | null = null;
-
     async function startup() {
       const [dbResult, settingsResult] = await Promise.allSettled([
-        initDatabase().then(async (ok) => {
-          if (ok) await restoreTrip().catch(() => {});
-          return ok;
-        }),
+        initDatabase(),
         loadSettings(),
       ]);
 
@@ -66,25 +59,20 @@ export default function App() {
         // launch popup.
         seedDefaultSchedule().catch(() => {});
       }
-
-      watchdogTimer = setInterval(tickWatchdog, 60_000);
     }
 
     startup();
-
-    return () => {
-      if (watchdogTimer) clearInterval(watchdogTimer);
-    };
   }, []);
 
   // Seed demo data when demo mode activates; clear it when switching back to live.
-  // demoSeeded ref tracks whether seeding actually ran (seed functions no-op if real
-  // data exists) so we never accidentally wipe real trips on a live→demo→live cycle.
+  // demoSeeded ref tracks whether seeding actually ran (the seed no-ops if real
+  // data exists) so we never accidentally wipe a real maintenance log on a
+  // live→demo→live cycle.
   useEffect(() => {
     if (!dbReady) return;
     if (!liveMode) {
-      Promise.all([seedDemoTrips(), seedDemoMaintenance()])
-        .then(([t, m]) => { if (t || m) demoSeeded.current = true; })
+      seedDemoMaintenance()
+        .then((seeded) => { if (seeded) demoSeeded.current = true; })
         .catch(() => {});
     } else if (demoSeeded.current) {
       demoSeeded.current = false;
@@ -160,9 +148,6 @@ export default function App() {
               gaugeStyle={settings.gaugeStyle}
               onSaveGaugeSetup={handleSaveGaugeSetup}
             />
-          )}
-          {screen === 'trips' && (
-            <TripsScreen onBack={handleBack} units={units} />
           )}
           {screen === 'ble' && (
             <BLEScreen onBack={handleBack} />

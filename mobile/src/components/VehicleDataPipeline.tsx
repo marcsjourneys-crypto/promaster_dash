@@ -1,16 +1,12 @@
 /**
- * Runs the GPS + trip pipeline (live) or the mock data generator (demo) for as
- * long as the app is open, whichever screen is showing. Renders nothing.
+ * Runs the GPS pipeline (live) or the mock data generator (demo) for as long
+ * as the app is open, whichever screen is showing. Renders nothing.
  *
- * This used to live in DashboardScreen, which meant trips only recorded while
- * the gauges were on screen. With Home as the start screen, a drive without
- * opening the gauges would have recorded nothing.
- *
- * It also keeps the phone awake while the OBD adapter is connected. GPS uses a
- * foreground-only watcher, so once the phone auto-locks, fixes stop and the trip
- * stops recording. The old start screen (the gauges) kept the phone awake; Home
- * does not. "Adapter connected" stands in for "in the van", so the phone still
- * sleeps normally when someone is only checking the maintenance log.
+ * It also keeps the phone awake while the OBD adapter is connected, so live
+ * readings and alerts keep flowing with the phone on the dash. The old start
+ * screen (the gauges) kept the phone awake; Home does not. "Adapter connected"
+ * stands in for "in the van", so the phone still sleeps normally when someone
+ * is only checking the maintenance log.
  */
 
 import { useEffect } from 'react';

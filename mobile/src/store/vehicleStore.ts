@@ -74,12 +74,6 @@ export interface VehicleStore extends OBDData {
   gradePct: number | null;
   climbing: boolean;
 
-  // Trip
-  tripActive: boolean;
-  currentTripId: number | null;
-  tripStartTs: number | null;
-  tripDistanceMi: number;
-
   // DTC
   dtcCount: number;
   activeDtcs: string[];
@@ -112,8 +106,6 @@ export interface VehicleStore extends OBDData {
   updateGPS: (data: GPSData) => void;
   updateOBD: (data: Partial<OBDData>) => void;
   updateDTCs: (codes: string[]) => void;
-  setTripState: (active: boolean, tripId: number | null, startTs: number | null) => void;
-  updateTripDistance: (distanceMi: number) => void;
   setBleConnected: (connected: boolean) => void;
   toggleNightMode: () => void;
   pushAlert: (event: EventRecord) => void;
@@ -154,10 +146,6 @@ export const useVehicleStore = create<VehicleStore>((set, get) => ({
   elevationFt: null,
   gradePct: null,
   climbing: false,
-  tripActive: false,
-  currentTripId: null,
-  tripStartTs: null,
-  tripDistanceMi: 0,
   dtcCount: 0,
   activeDtcs: [],
   alertMessage: null,
@@ -221,16 +209,6 @@ export const useVehicleStore = create<VehicleStore>((set, get) => ({
     get().computeAlert();
   },
 
-  setTripState: (active, tripId, startTs) =>
-    set({
-      tripActive: active,
-      currentTripId: tripId,
-      tripStartTs: startTs,
-      tripDistanceMi: active ? 0 : get().tripDistanceMi,
-    }),
-
-  updateTripDistance: (distanceMi: number) => set({ tripDistanceMi: distanceMi }),
-
   setBleConnected: (connected: boolean) => {
     set({ bleConnected: connected });
     if (!connected) get().clearOBD();
@@ -260,7 +238,6 @@ export const useVehicleStore = create<VehicleStore>((set, get) => ({
           eventType: 'alert',
           severity,
           message,
-          tripId: s.currentTripId,
           lat: s.lat,
           lon: s.lon,
         });

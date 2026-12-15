@@ -5,7 +5,6 @@ export const colors = {
   bg: '#161410',
   bgCard: 'rgba(22, 20, 16, 0.92)',
   bgPill: 'rgba(25, 22, 17, 0.82)',
-  bgTrip: 'rgba(25, 45, 35, 0.86)',
 
   // Text
   textPrimary: 'rgba(245, 235, 215, 0.96)',
@@ -32,10 +31,9 @@ export const colors = {
   // numbers (Kip: an all-white dial was hard to read at a glance).
   needle: 'rgb(255, 104, 32)',
 
-  // Trip
-  tripGreen: 'rgba(100, 220, 140, 0.98)',
-  tripBorder: 'rgba(100, 200, 150, 0.33)',
-  tripLabel: 'rgba(150, 220, 180, 0.94)',
+  // Connected / OK
+  okGreen: 'rgba(100, 220, 140, 0.98)',
+  okBorder: 'rgba(100, 200, 150, 0.33)',
 
   // GPS/status
   gpsOk: 'rgb(100, 200, 130)',

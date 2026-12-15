@@ -23,11 +23,10 @@ import {
 import { applyTransModeChange } from '../services/transPathResolver';
 import { type PidDef } from '../config/pidRegistry';
 import { DEFAULT_GAUGE_SETUP } from '../config/gaugeLayout';
-import { cleanupOldTrips } from '../services/loggingService';
 import { useVehicleStore } from '../store/vehicleStore';
 import type { Screen } from '../utils/navigation';
 
-type Tab = 'thresholds' | 'trip' | 'display' | 'gauges' | 'data' | 'vehicle';
+type Tab = 'thresholds' | 'display' | 'gauges' | 'data' | 'vehicle';
 
 interface SettingsScreenProps {
   onBack: () => void;
@@ -73,24 +72,6 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
     ]);
   }, []);
 
-  const handleCleanup = useCallback(() => {
-    Alert.alert(
-      'Cleanup Trips',
-      `Delete trips older than ${settings.dataRetentionDays} days?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            const deleted = await cleanupOldTrips(settings.dataRetentionDays);
-            Alert.alert('Cleanup Complete', `Deleted ${deleted} old trips.`);
-          },
-        },
-      ],
-    );
-  }, [settings.dataRetentionDays]);
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -102,7 +83,7 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
 
       {/* Tabs */}
       <View style={styles.tabRow}>
-        {(['gauges', 'thresholds', 'trip', 'display', 'vehicle', 'data'] as Tab[]).map((tab) => (
+        {(['gauges', 'thresholds', 'display', 'vehicle', 'data'] as Tab[]).map((tab) => (
           <Pressable
             key={tab}
             style={[styles.tab, activeTab === tab && styles.tabActive]}
@@ -256,32 +237,6 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
           </>
         )}
 
-        {activeTab === 'trip' && (
-          <>
-            <Text style={styles.sectionHeader}>TRIP DETECTION</Text>
-            <ValueStepper
-              label="Start Speed"
-              min={3} max={10} value={settings.tripStartSpeedMph} suffix=" mph"
-              onChange={(v) => update('tripStartSpeedMph', v)}
-            />
-            <ValueStepper
-              label="Stop Timeout"
-              min={2} max={15} value={settings.tripStopTimeoutMin} suffix=" min"
-              onChange={(v) => update('tripStopTimeoutMin', v)}
-            />
-            <ValueStepper
-              label="Breadcrumb Interval"
-              min={1} max={30} value={settings.breadcrumbIntervalSec} suffix=" sec"
-              onChange={(v) => update('breadcrumbIntervalSec', v)}
-            />
-            <Text style={styles.infoText}>
-              Trip starts when speed exceeds the start threshold.{'\n'}
-              Trip ends after vehicle is stationary for the timeout period.{'\n'}
-              Breadcrumbs record position at the specified interval.
-            </Text>
-          </>
-        )}
-
         {activeTab === 'display' && (
           <>
             <Text style={styles.sectionHeader}>MODE</Text>
@@ -401,16 +356,8 @@ export function SettingsScreen({ onBack, liveMode, onLiveModeChange, onNavigate 
               </Text>
             </View>
 
-            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>DATA MANAGEMENT</Text>
-            <ValueStepper
-              label="Data Retention"
-              min={30} max={730} value={settings.dataRetentionDays} suffix=" days"
-              onChange={(v) => update('dataRetentionDays', v)}
-            />
+            <Text style={[styles.sectionHeader, { marginTop: 20 }]}>DIAGNOSTICS</Text>
             <View style={styles.dataActions}>
-              <Pressable style={styles.dataBtn} onPress={handleCleanup}>
-                <Text style={styles.dataBtnText}>CLEANUP OLD TRIPS</Text>
-              </Pressable>
               <Pressable style={styles.dataBtn} onPress={() => onNavigate?.('debug')}>
                 <Text style={styles.dataBtnText}>VIEW DEBUG LOG</Text>
               </Pressable>

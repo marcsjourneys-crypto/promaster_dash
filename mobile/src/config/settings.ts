@@ -44,18 +44,10 @@ export interface Settings {
   // Fuel trim threshold (%, absolute value)
   fuelTrimWarnPct: number;
 
-  // Trip detection
-  tripStartSpeedMph: number;
-  tripStopTimeoutMin: number;
-  breadcrumbIntervalSec: number;
-
   // Display
   startNightMode: boolean;
   tempUnit: TempUnit;
   speedUnit: SpeedUnit;
-
-  // Data management
-  dataRetentionDays: number;
 
   // Gauge screen: layout and gauge per slot (see config/gaugeLayout.ts)
   gaugeSetup: GaugeSetup;
@@ -85,13 +77,9 @@ export const DEFAULT_SETTINGS: Settings = {
   intakeAirWarnF: 160,
   intakeAirCritF: 200,
   fuelTrimWarnPct: 10,
-  tripStartSpeedMph: 5,
-  tripStopTimeoutMin: 5,
-  breadcrumbIntervalSec: 5,
   startNightMode: false,
   tempUnit: 'F',
   speedUnit: 'mph',
-  dataRetentionDays: 365,
   gaugeSetup: DEFAULT_GAUGE_SETUP,
   gaugeStyle: DEFAULT_GAUGE_STYLE,
   severeDuty: false,
@@ -142,7 +130,3 @@ export async function saveSettings(settings: Settings): Promise<boolean> {
   }
 }
 
-/** Get stop timeout in seconds. */
-export function tripStopTimeoutSecs(settings: Settings): number {
-  return settings.tripStopTimeoutMin * 60;
-}

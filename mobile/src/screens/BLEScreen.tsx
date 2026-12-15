@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   },
   statusConnected: {
     backgroundColor: 'rgba(25, 45, 35, 0.86)',
-    borderColor: colors.tripBorder,
+    borderColor: colors.okBorder,
   },
   statusDisconnected: {
     backgroundColor: 'rgba(45, 25, 20, 0.86)',
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
   transRowSuccess: {
     backgroundColor: 'rgba(25, 45, 35, 0.86)',
     borderWidth: 1,
-    borderColor: colors.tripBorder,
+    borderColor: colors.okBorder,
   },
   transName: {
     color: colors.textPrimary,
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   transResultSuccess: {
-    color: colors.tripGreen,
+    color: colors.okGreen,
     fontWeight: '900',
   },
   transRowSkipped: {
@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   capabilityOk: {
-    color: colors.tripGreen,
+    color: colors.okGreen,
     fontSize: fonts.sizeXs,
     marginTop: 6,
   },

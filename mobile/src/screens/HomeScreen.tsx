@@ -28,17 +28,17 @@ interface TileDef {
 
 /**
  * In order of importance (Kip, 2026-12-12): Gauges full width, then Scan
- * Codes and OBD Dongle as two big tiles, then the rest as small tiles three
- * across. Six small tiles, so that grid has no orphan. Maintenance's
- * subtitle is filled in live.
+ * Codes and OBD Dongle as two big tiles, then Maintenance and Alerts as a
+ * second pair (Trips was removed, which left five small tiles — an orphan in
+ * a three-across grid), then the rest as small tiles three across.
+ * Maintenance's subtitle is filled in live.
  */
 const GRID: TileDef[] = [
   { screen: 'dashboard', icon: 'gauge', title: 'Gauges', subtitle: 'Live engine data', size: 'wide' },
   { screen: 'codes', icon: 'engine-outline', title: 'Scan Codes', subtitle: 'Read fault codes', size: 'half' },
   { screen: 'ble', icon: 'bluetooth', title: 'OBD Dongle', subtitle: 'Connect to your van', size: 'half' },
-  { screen: 'maintenance', icon: 'oil', title: 'Maintenance', subtitle: '', size: 'small' },
-  { screen: 'trips', icon: 'map-marker-path', title: 'Trips', subtitle: 'Drives', size: 'small' },
-  { screen: 'alerts', icon: 'bell-alert-outline', title: 'Alerts', subtitle: 'History', size: 'small' },
+  { screen: 'maintenance', icon: 'oil', title: 'Maintenance', subtitle: '', size: 'half' },
+  { screen: 'alerts', icon: 'bell-alert-outline', title: 'Alerts', subtitle: 'History', size: 'half' },
   { screen: 'shops', icon: 'garage-variant', title: 'Shop Finder', subtitle: 'Nearby', size: 'small' },
   { screen: 'videos', icon: 'youtube', title: 'Videos', subtitle: 'How-tos', size: 'small' },
   { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, limits', size: 'small' },
