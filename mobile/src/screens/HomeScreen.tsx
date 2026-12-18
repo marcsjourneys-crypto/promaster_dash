@@ -44,6 +44,27 @@ const GRID: TileDef[] = [
   { screen: 'settings', icon: 'cog-outline', title: 'Settings', subtitle: 'Units, limits', size: 'small' },
 ];
 
+/** Tiles per row, and each row's minimum height (the tile's min height). */
+const PER_ROW: Record<TileSize, number> = { wide: 1, half: 2, small: 3 };
+const ROW_MIN: Record<TileSize, number> = { wide: 110, half: 130, small: 104 };
+
+/**
+ * GRID split into rows of same-size tiles. Each row grows in proportion to its
+ * minimum height, so on a tall phone the tiles share the spare height instead
+ * of leaving a gap under the grid (Marc, 2026-12-18).
+ */
+function gridRows(tiles: readonly TileDef[]): TileDef[][] {
+  const rows: TileDef[][] = [];
+  for (const t of tiles) {
+    const last = rows[rows.length - 1];
+    if (last && last[0].size === t.size && last.length < PER_ROW[t.size]) last.push(t);
+    else rows.push([t]);
+  }
+  return rows;
+}
+
+const ROWS = gridRows(GRID);
+
 export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
   const [maint, setMaint] = useState<TileSummary>(summarizeMaintenance(null));
 
@@ -64,21 +85,33 @@ export function HomeScreen({ onNavigate, severeDuty }: HomeScreenProps) {
         <Text style={styles.title}>PROMASTERS ONLY</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.grid}>
-        {GRID.map((t) => {
-          const isMaint = t.screen === 'maintenance';
-          return (
-            <HomeTile
-              key={t.screen}
-              icon={t.icon}
-              title={t.title}
-              subtitle={isMaint ? maint.text : t.subtitle}
-              tone={isMaint ? maint.tone : 'normal'}
-              size={t.size}
-              onPress={() => onNavigate(t.screen)}
-            />
-          );
-        })}
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.grid}>
+          {ROWS.map((row) => {
+            const size = row[0].size;
+            return (
+              <View
+                key={row[0].screen}
+                style={[styles.row, { flexGrow: ROW_MIN[size], minHeight: ROW_MIN[size] }]}
+              >
+                {row.map((t) => {
+                  const isMaint = t.screen === 'maintenance';
+                  return (
+                    <HomeTile
+                      key={t.screen}
+                      icon={t.icon}
+                      title={t.title}
+                      subtitle={isMaint ? maint.text : t.subtitle}
+                      tone={isMaint ? maint.tone : 'normal'}
+                      size={t.size}
+                      onPress={() => onNavigate(t.screen)}
+                    />
+                  );
+                })}
+              </View>
+            );
+          })}
+        </View>
 
         {/* Footer carried over from the original ProMasters Only app. */}
         <View style={styles.footer}>
@@ -123,12 +156,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 10,
-    paddingHorizontal: 12,
-    paddingBottom: 24,
-  },
+  // flexGrow lets the content fill the screen when it is shorter; when it is
+  // taller (small phone, large text) it scrolls as before.
+  scroll: { flexGrow: 1, paddingHorizontal: 12, paddingBottom: 16 },
+  grid: { flexGrow: 1, gap: 10 },
+  // Tiles stretch to the row's height (alignItems defaults to stretch).
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
 });
