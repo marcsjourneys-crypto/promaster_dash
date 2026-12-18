@@ -7,6 +7,8 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { GaugeCard } from './GaugeCard';
 import { DialGauge } from './DialGauge';
+import { GaugeInfoButton } from './GaugeInfoButton';
+import { gaugeVideo } from '../data/gaugeVideos';
 import { colors, fonts } from '../config/theme';
 import { LAYOUTS, type GaugePage, type GaugeStyle } from '../config/gaugeLayout';
 import { gaugeLabel, type GaugeId } from '../config/displayGauges';
@@ -24,9 +26,13 @@ interface GaugeLayoutProps {
   /** Edit mode: slots are outlined and tappable. */
   editing?: boolean;
   onSlotPress?: (index: number) => void;
+  /** Show the "i" explainer-video button on gauges that have a video (never while editing). */
+  showInfo?: boolean;
 }
 
-export function GaugeLayout({ page, readings, units, discovery, gaugeStyle, editing, onSlotPress }: GaugeLayoutProps) {
+export function GaugeLayout({
+  page, readings, units, discovery, gaugeStyle, editing, onSlotPress, showInfo,
+}: GaugeLayoutProps) {
   let index = 0;
   return (
     <View style={styles.page}>
@@ -45,6 +51,7 @@ export function GaugeLayout({ page, readings, units, discovery, gaugeStyle, edit
                 discovery={discovery}
                 gaugeStyle={gaugeStyle}
                 editing={!!editing}
+                showInfo={!!showInfo && !editing}
                 onPress={onSlotPress ? () => onSlotPress(i) : undefined}
               />
             );
@@ -62,13 +69,20 @@ interface SlotProps {
   discovery: Mode01Discovery;
   gaugeStyle: GaugeStyle;
   editing: boolean;
+  showInfo: boolean;
   onPress?: () => void;
 }
 
-function Slot({ id, readings, units, discovery, gaugeStyle, editing, onPress }: SlotProps) {
+/** Dial info icon: a share of the dial, kept between these sizes (points). */
+const DIAL_INFO_MIN = 16;
+const DIAL_INFO_MAX = 28;
+
+function Slot({ id, readings, units, discovery, gaugeStyle, editing, showInfo, onPress }: SlotProps) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) =>
     setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+
+  const video = showInfo && id !== null ? gaugeVideo(id) : null;
 
   const body = id === null
     ? <View style={styles.empty}><Text style={styles.emptyText}>{editing ? '+ ADD' : ''}</Text></View>
@@ -76,7 +90,7 @@ function Slot({ id, readings, units, discovery, gaugeStyle, editing, onPress }: 
         const { unsupported: _u, ...card } = displayGaugeValues(id, readings, units, discovery);
         return gaugeStyle === 'dial'
           ? <DialGauge {...card} width={size.w} height={size.h} />
-          : <GaugeCard {...card} scale={barScale(size.w, size.h)} />;
+          : <GaugeCard {...card} scale={barScale(size.w, size.h)} video={video} />;
       })();
 
   return (
@@ -91,6 +105,19 @@ function Slot({ id, readings, units, discovery, gaugeStyle, editing, onPress }: 
       accessibilityLabel={editing ? `Change slot: ${id === null ? 'empty' : gaugeLabel(id)}` : undefined}
     >
       {size.h > 0 && body}
+      {/*
+        Dial: the "i" sits in the card's empty bottom-right corner. It is an
+        overlay, not inside DialGauge, because the dial is one VoiceOver item
+        that hides its children; here the button stays reachable.
+      */}
+      {video && gaugeStyle === 'dial' && size.h > 0 && (
+        <View style={styles.dialInfo}>
+          <GaugeInfoButton
+            video={video}
+            size={Math.min(DIAL_INFO_MAX, Math.max(DIAL_INFO_MIN, Math.min(size.w, size.h) * 0.11))}
+          />
+        </View>
+      )}
       {editing && id !== null && <Text style={styles.changeTag}>CHANGE</Text>}
     </Pressable>
   );
@@ -110,6 +137,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyText: { color: colors.amber, fontSize: fonts.sizeSm, fontWeight: '900', letterSpacing: 1 },
+  dialInfo: { position: 'absolute', right: 12, bottom: 12 },
   changeTag: {
     position: 'absolute',
     top: 6,

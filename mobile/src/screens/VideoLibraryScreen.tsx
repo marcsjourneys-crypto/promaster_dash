@@ -5,12 +5,13 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  View, Text, TextInput, ScrollView, Pressable, Image, StyleSheet, SafeAreaView, Linking, Alert,
+  View, Text, TextInput, ScrollView, Pressable, Image, StyleSheet, SafeAreaView,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, fonts } from '../config/theme';
 import { VIDEO_CATEGORIES, type Video } from '../data/videos';
-import { filterCategories, thumbUrl, videoCount, watchUrl } from '../utils/videoLibrary';
+import { filterCategories, thumbUrl, videoCount } from '../utils/videoLibrary';
+import { openVideo } from '../services/openVideo';
 
 interface VideoLibraryScreenProps {
   onBack: () => void;
@@ -18,12 +19,6 @@ interface VideoLibraryScreenProps {
 
 /** ~5.5:1 on the background; the readable grey used on Home. */
 const READABLE_GREY = 'rgb(185, 178, 165)';
-
-function openVideo(v: Video) {
-  Linking.openURL(watchUrl(v.id)).catch(() =>
-    Alert.alert("Can't open video", `Couldn't open "${v.title}" in YouTube.`),
-  );
-}
 
 export function VideoLibraryScreen({ onBack }: VideoLibraryScreenProps) {
   const [query, setQuery] = useState('');

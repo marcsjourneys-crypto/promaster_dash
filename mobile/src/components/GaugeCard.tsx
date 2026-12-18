@@ -4,6 +4,8 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SegmentBar } from './SegmentBar';
 import { colors, fonts } from '../config/theme';
+import { GaugeInfoButton } from './GaugeInfoButton';
+import type { GaugeVideo } from '../data/gaugeVideos';
 
 import type { GaugeMode } from '../config/pidRegistry';
 
@@ -19,6 +21,8 @@ interface GaugeCardProps {
   crit: number | null;
   /** Display multiplier, from the slot size (barScale). 1 = a ~170 x 140 pt card. */
   scale?: number;
+  /** Explainer video: shows an "i" at the right end of the value row. */
+  video?: GaugeVideo | null;
 }
 
 export function GaugeCard({
@@ -32,6 +36,7 @@ export function GaugeCard({
   warn,
   crit,
   scale = 1,
+  video = null,
 }: GaugeCardProps) {
   return (
     <View style={styles.card}>
@@ -48,6 +53,12 @@ export function GaugeCard({
             {value}
           </Text>
           <Text style={[styles.unit, { fontSize: fonts.sizeLg * scale }]}>{unit}</Text>
+          {/* Right end of the value row: the bar's bottom-right corner holds the status label. */}
+          {video && (
+            <View style={styles.info}>
+              <GaugeInfoButton video={video} size={Math.min(26, Math.max(16, 20 * scale))} />
+            </View>
+          )}
         </View>
         <View style={styles.barContainer}>
           <SegmentBar
@@ -105,6 +116,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginLeft: 4,
     flexShrink: 0,
+  },
+  info: {
+    marginLeft: 'auto',
+    paddingLeft: 6,
+    alignSelf: 'center',
   },
   barContainer: {
     marginTop: 8,

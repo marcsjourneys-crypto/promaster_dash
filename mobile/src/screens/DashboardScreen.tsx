@@ -169,6 +169,7 @@ export function DashboardScreen({
           gaugeStyle={shownStyle}
           editing={editing}
           onSlotPress={editing ? setPickerSlot : undefined}
+          showInfo
         />
       </View>
 
